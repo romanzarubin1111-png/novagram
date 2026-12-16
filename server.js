@@ -66,6 +66,22 @@ await pool.query(`
 `);
 
 await pool.query(`
+  ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS display_name VARCHAR(40)
+`);
+
+await pool.query(`
+  ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS bio VARCHAR(160) NOT NULL DEFAULT ''
+`);
+
+await pool.query(`
+  UPDATE users
+  SET display_name = username
+  WHERE display_name IS NULL
+`);
+
+await pool.query(`
   CREATE TABLE IF NOT EXISTS conversations (
     id BIGSERIAL PRIMARY KEY,
     user1_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -124,9 +140,9 @@ app.post('/api/register', async (req, res) => {
     const hash = await bcrypt.hash(password, 12);
 
     const result = await pool.query(
-      `INSERT INTO users (username, password_hash)
-       VALUES ($1, $2)
-       RETURNING id, username`,
+      `INSERT INTO users (username, password_hash, display_name)
+       VALUES ($1, $2, $1)
+       RETURNING id, username, display_name, bio`,
       [username, hash]
     );
 
@@ -154,7 +170,8 @@ app.post('/api/login', async (req, res) => {
     const password = String(req.body.password || '');
 
     const result = await pool.query(
-      'SELECT id, username, password_hash FROM users WHERE username = $1',
+      `SELECT id, username, display_name, bio, password_hash
+       FROM users WHERE username = $1`,
       [username]
     );
 
@@ -168,7 +185,9 @@ app.post('/api/login', async (req, res) => {
 
     req.session.user = {
       id: user.id,
-      username: user.username
+      username: user.username,
+      display_name: user.display_name,
+      bio: user.bio
     };
 
     res.json({
@@ -192,12 +211,68 @@ app.post('/api/logout', (req, res) => {
 
 // CURRENT USER
 
-app.get('/api/me', (req, res) => {
-  if (!req.session.user) {
-    return res.status(401).json({ error: 'Не авторизован' });
-  }
+app.get('/api/me', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, username, display_name, bio
+       FROM users WHERE id = $1`,
+      [req.session.user.id]
+    );
 
-  res.json({ user: req.session.user });
+    if (!result.rows[0]) {
+      return res.status(404).json({ error: 'Пользователь не найден' });
+    }
+
+    req.session.user = result.rows[0];
+
+    res.json({ user: result.rows[0] });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Не удалось загрузить профиль' });
+  }
+});
+
+// EDIT PROFILE
+
+app.put('/api/profile', requireAuth, async (req, res) => {
+  try {
+    const displayName = String(req.body.displayName || '').trim();
+    const bio = String(req.body.bio || '').trim();
+
+    if (displayName.length < 1 || displayName.length > 40) {
+      return res.status(400).json({
+        error: 'Имя должно содержать от 1 до 40 символов'
+      });
+    }
+
+    if (bio.length > 160) {
+      return res.status(400).json({
+        error: 'Описание не должно превышать 160 символов'
+      });
+    }
+
+    const result = await pool.query(
+      `UPDATE users
+       SET display_name = $1, bio = $2
+       WHERE id = $3
+       RETURNING id, username, display_name, bio`,
+      [displayName, bio, req.session.user.id]
+    );
+
+    if (!result.rows[0]) {
+      return res.status(404).json({ error: 'Пользователь не найден' });
+    }
+
+    req.session.user = result.rows[0];
+
+    res.json({
+      message: 'Профиль обновлён!',
+      user: result.rows[0]
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Не удалось обновить профиль' });
+  }
 });
 
 // USERS LIST
@@ -207,11 +282,14 @@ app.get('/api/users', requireAuth, async (req, res) => {
     const search = String(req.query.search || '').trim();
 
     const result = await pool.query(
-      `SELECT id, username
+      `SELECT id, username, display_name, bio
        FROM users
        WHERE id <> $1
-       AND username ILIKE $2
-       ORDER BY username
+       AND (
+         username ILIKE $2
+         OR display_name ILIKE $2
+       )
+       ORDER BY display_name
        LIMIT 50`,
       [req.session.user.id, `%${search}%`]
     );
@@ -220,6 +298,32 @@ app.get('/api/users', requireAuth, async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Не удалось загрузить пользователей' });
+  }
+});
+
+// VIEW USER PROFILE
+
+app.get('/api/users/:id', requireAuth, async (req, res) => {
+  try {
+    if (!/^\d+$/.test(req.params.id)) {
+      return res.status(400).json({ error: 'Некорректный ID пользователя' });
+    }
+
+    const result = await pool.query(
+      `SELECT id, username, display_name, bio, created_at
+       FROM users
+       WHERE id = $1`,
+      [req.params.id]
+    );
+
+    if (!result.rows[0]) {
+      return res.status(404).json({ error: 'Пользователь не найден' });
+    }
+
+    res.json({ user: result.rows[0] });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Не удалось загрузить профиль' });
   }
 });
 
@@ -265,6 +369,8 @@ app.get('/api/chats', requireAuth, async (req, res) => {
          c.id,
          u.id AS user_id,
          u.username,
+         u.display_name,
+         u.bio,
          m.content AS last_message,
          m.created_at AS last_message_at
        FROM conversations c
@@ -328,7 +434,8 @@ app.get('/api/chats/:id/messages', requireAuth, async (req, res) => {
          m.content,
          m.created_at,
          m.sender_id,
-         u.username AS sender_username
+         u.username AS sender_username,
+         u.display_name AS sender_display_name
        FROM messages m
        JOIN users u ON u.id = m.sender_id
        WHERE m.conversation_id = $1
