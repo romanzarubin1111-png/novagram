@@ -76,6 +76,16 @@ await pool.query(`
 `);
 
 await pool.query(`
+  ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS role VARCHAR(16) NOT NULL DEFAULT 'user'
+`);
+
+await pool.query(`
+  ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS is_verified BOOLEAN NOT NULL DEFAULT FALSE
+`);
+
+await pool.query(`
   UPDATE users
   SET display_name = username
   WHERE display_name IS NULL
@@ -104,8 +114,47 @@ await pool.query(`
 `);
 
 await pool.query(`
+  ALTER TABLE messages
+  ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ
+`);
+
+await pool.query(`
+  ALTER TABLE messages
+  ADD COLUMN IF NOT EXISTS read_at TIMESTAMPTZ
+`);
+
+await pool.query(`
   CREATE INDEX IF NOT EXISTS messages_conversation_idx
   ON messages(conversation_id, created_at)
+`);
+
+// ADMIN AUDIT LOG
+
+await pool.query(`
+  CREATE TABLE IF NOT EXISTS admin_logs (
+    id BIGSERIAL PRIMARY KEY,
+    actor_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    target_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    action VARCHAR(40) NOT NULL,
+    details JSONB NOT NULL DEFAULT '{}',
+    created_at TIMESTAMPTZ DEFAULT NOW()
+  )
+`);
+
+// INITIAL OWNER
+// If there is no owner, the oldest account becomes owner.
+
+await pool.query(`
+  UPDATE users
+  SET role = 'owner'
+  WHERE id = (
+    SELECT id FROM users
+    ORDER BY created_at ASC, id ASC
+    LIMIT 1
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM users WHERE role = 'owner'
+  )
 `);
 
 // AUTH HELPERS
@@ -116,6 +165,56 @@ function requireAuth(req, res, next) {
   }
 
   next();
+}
+
+function requireOwner(req, res, next) {
+  if (!req.session.user) {
+    return res.status(401).json({ error: 'Не авторизован' });
+  }
+
+  if (req.session.user.role !== 'owner') {
+    return res.status(403).json({
+      error: 'Доступ разрешён только владельцу NOVAGRAM'
+    });
+  }
+
+  next();
+}
+
+function requireStaff(req, res, next) {
+  if (!req.session.user) {
+    return res.status(401).json({ error: 'Не авторизован' });
+  }
+
+  if (!['owner', 'admin'].includes(req.session.user.role)) {
+    return res.status(403).json({
+      error: 'Недостаточно прав'
+    });
+  }
+
+  next();
+}
+
+async function refreshSessionUser(req) {
+  const result = await pool.query(
+    `SELECT id, username, display_name, bio, role, is_verified
+     FROM users WHERE id = $1`,
+    [req.session.user.id]
+  );
+
+  if (result.rows[0]) {
+    req.session.user = result.rows[0];
+  }
+
+  return result.rows[0];
+}
+
+async function writeAdminLog(actorId, targetId, action, details = {}) {
+  await pool.query(
+    `INSERT INTO admin_logs (actor_id, target_id, action, details)
+     VALUES ($1, $2, $3, $4)`,
+    [actorId, targetId, action, JSON.stringify(details)]
+  );
 }
 
 // REGISTER
@@ -142,7 +241,7 @@ app.post('/api/register', async (req, res) => {
     const result = await pool.query(
       `INSERT INTO users (username, password_hash, display_name)
        VALUES ($1, $2, $1)
-       RETURNING id, username, display_name, bio`,
+       RETURNING id, username, display_name, bio, role, is_verified`,
       [username, hash]
     );
 
@@ -170,7 +269,8 @@ app.post('/api/login', async (req, res) => {
     const password = String(req.body.password || '');
 
     const result = await pool.query(
-      `SELECT id, username, display_name, bio, password_hash
+      `SELECT id, username, display_name, bio,
+              role, is_verified, password_hash
        FROM users WHERE username = $1`,
       [username]
     );
@@ -187,7 +287,9 @@ app.post('/api/login', async (req, res) => {
       id: user.id,
       username: user.username,
       display_name: user.display_name,
-      bio: user.bio
+      bio: user.bio,
+      role: user.role,
+      is_verified: user.is_verified
     };
 
     res.json({
@@ -213,19 +315,13 @@ app.post('/api/logout', (req, res) => {
 
 app.get('/api/me', requireAuth, async (req, res) => {
   try {
-    const result = await pool.query(
-      `SELECT id, username, display_name, bio
-       FROM users WHERE id = $1`,
-      [req.session.user.id]
-    );
+    const user = await refreshSessionUser(req);
 
-    if (!result.rows[0]) {
+    if (!user) {
       return res.status(404).json({ error: 'Пользователь не найден' });
     }
 
-    req.session.user = result.rows[0];
-
-    res.json({ user: result.rows[0] });
+    res.json({ user });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Не удалось загрузить профиль' });
@@ -255,7 +351,7 @@ app.put('/api/profile', requireAuth, async (req, res) => {
       `UPDATE users
        SET display_name = $1, bio = $2
        WHERE id = $3
-       RETURNING id, username, display_name, bio`,
+       RETURNING id, username, display_name, bio, role, is_verified`,
       [displayName, bio, req.session.user.id]
     );
 
@@ -282,7 +378,7 @@ app.get('/api/users', requireAuth, async (req, res) => {
     const search = String(req.query.search || '').trim();
 
     const result = await pool.query(
-      `SELECT id, username, display_name, bio
+      `SELECT id, username, display_name, bio, role, is_verified
        FROM users
        WHERE id <> $1
        AND (
@@ -310,9 +406,9 @@ app.get('/api/users/:id', requireAuth, async (req, res) => {
     }
 
     const result = await pool.query(
-      `SELECT id, username, display_name, bio, created_at
-       FROM users
-       WHERE id = $1`,
+      `SELECT id, username, display_name, bio,
+              role, is_verified, created_at
+       FROM users WHERE id = $1`,
       [req.params.id]
     );
 
@@ -324,6 +420,172 @@ app.get('/api/users/:id', requireAuth, async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Не удалось загрузить профиль' });
+  }
+});
+
+// TEAM
+
+app.get('/api/team', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, username, display_name, role, is_verified
+       FROM users
+       WHERE role IN ('owner', 'admin', 'helper')
+       ORDER BY
+         CASE role
+           WHEN 'owner' THEN 1
+           WHEN 'admin' THEN 2
+           WHEN 'helper' THEN 3
+         END,
+         display_name`
+    );
+
+    res.json({ team: result.rows });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Не удалось загрузить команду' });
+  }
+});
+
+// CHANGE USER ROLE
+// Owner can appoint admins and helpers.
+// Admin can appoint helpers only.
+// No one can change the owner's role.
+
+app.put('/api/staff/:id/role', requireAuth, async (req, res) => {
+  try {
+    if (!/^\d+$/.test(req.params.id)) {
+      return res.status(400).json({ error: 'Некорректный ID' });
+    }
+
+    const actor = await refreshSessionUser(req);
+    const targetId = req.params.id;
+    const newRole = String(req.body.role || '');
+
+    if (!['user', 'admin', 'helper'].includes(newRole)) {
+      return res.status(400).json({ error: 'Недопустимая роль' });
+    }
+
+    if (!['owner', 'admin'].includes(actor.role)) {
+      return res.status(403).json({ error: 'Недостаточно прав' });
+    }
+
+    const targetResult = await pool.query(
+      `SELECT id, role FROM users WHERE id = $1`,
+      [targetId]
+    );
+
+    const target = targetResult.rows[0];
+
+    if (!target) {
+      return res.status(404).json({ error: 'Пользователь не найден' });
+    }
+
+    if (target.role === 'owner') {
+      return res.status(403).json({
+        error: 'Нельзя изменить роль владельца'
+      });
+    }
+
+    if (actor.role === 'admin' &&
+        (newRole !== 'helper' || target.role !== 'user')) {
+      return res.status(403).json({
+        error: 'Администратор может назначать только помощников обычным пользователям'
+      });
+    }
+
+    const result = await pool.query(
+      `UPDATE users SET role = $1
+       WHERE id = $2
+       RETURNING id, username, display_name, role, is_verified`,
+      [newRole, targetId]
+    );
+
+    await writeAdminLog(
+      actor.id,
+      targetId,
+      'role_changed',
+      { newRole }
+    );
+
+    res.json({
+      message: 'Роль пользователя обновлена',
+      user: result.rows[0]
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Не удалось изменить роль' });
+  }
+});
+
+// VERIFY / UNVERIFY USER
+// Only the owner can verify accounts.
+
+app.put('/api/staff/:id/verification', requireOwner, async (req, res) => {
+  try {
+    if (!/^\d+$/.test(req.params.id)) {
+      return res.status(400).json({ error: 'Некорректный ID' });
+    }
+
+    if (typeof req.body.verified !== 'boolean') {
+      return res.status(400).json({
+        error: 'Укажи verified: true или false'
+      });
+    }
+
+    const result = await pool.query(
+      `UPDATE users
+       SET is_verified = $1
+       WHERE id = $2
+       RETURNING id, username, display_name, role, is_verified`,
+      [req.body.verified, req.params.id]
+    );
+
+    if (!result.rows[0]) {
+      return res.status(404).json({ error: 'Пользователь не найден' });
+    }
+
+    await writeAdminLog(
+      req.session.user.id,
+      req.params.id,
+      req.body.verified ? 'verified' : 'unverified'
+    );
+
+    res.json({
+      message: req.body.verified
+        ? 'Галочка верификации выдана'
+        : 'Галочка верификации снята',
+      user: result.rows[0]
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Не удалось изменить верификацию' });
+  }
+});
+
+// ADMIN LOGS
+
+app.get('/api/staff/logs', requireOwner, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT
+         l.id,
+         l.action,
+         l.details,
+         l.created_at,
+         a.username AS actor_username,
+         t.username AS target_username
+       FROM admin_logs l
+       LEFT JOIN users a ON a.id = l.actor_id
+       LEFT JOIN users t ON t.id = l.target_id
+       ORDER BY l.created_at DESC
+       LIMIT 100`
+    );
+
+    res.json({ logs: result.rows });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Не удалось загрузить журнал' });
   }
 });
 
@@ -371,6 +633,8 @@ app.get('/api/chats', requireAuth, async (req, res) => {
          u.username,
          u.display_name,
          u.bio,
+         u.role,
+         u.is_verified,
          m.content AS last_message,
          m.created_at AS last_message_at
        FROM conversations c
@@ -412,6 +676,7 @@ async function getChatForUser(chatId, userId) {
 }
 
 // CHAT MESSAGES
+// Fetching messages marks incoming messages as delivered.
 
 app.get('/api/chats/:id/messages', requireAuth, async (req, res) => {
   try {
@@ -428,12 +693,23 @@ app.get('/api/chats/:id/messages', requireAuth, async (req, res) => {
       return res.status(404).json({ error: 'Чат не найден' });
     }
 
+    await pool.query(
+      `UPDATE messages
+       SET delivered_at = NOW()
+       WHERE conversation_id = $1
+       AND sender_id <> $2
+       AND delivered_at IS NULL`,
+      [req.params.id, req.session.user.id]
+    );
+
     const result = await pool.query(
       `SELECT
          m.id,
          m.content,
          m.created_at,
          m.sender_id,
+         m.delivered_at,
+         m.read_at,
          u.username AS sender_username,
          u.display_name AS sender_display_name
        FROM messages m
@@ -448,6 +724,41 @@ app.get('/api/chats/:id/messages', requireAuth, async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Не удалось загрузить сообщения' });
+  }
+});
+
+// MARK MESSAGES AS READ
+// Frontend should call this when the chat is actually opened.
+
+app.post('/api/chats/:id/read', requireAuth, async (req, res) => {
+  try {
+    if (!/^\d+$/.test(req.params.id)) {
+      return res.status(400).json({ error: 'Некорректный ID чата' });
+    }
+
+    const chat = await getChatForUser(
+      req.params.id,
+      req.session.user.id
+    );
+
+    if (!chat) {
+      return res.status(404).json({ error: 'Чат не найден' });
+    }
+
+    await pool.query(
+      `UPDATE messages
+       SET delivered_at = COALESCE(delivered_at, NOW()),
+           read_at = COALESCE(read_at, NOW())
+       WHERE conversation_id = $1
+       AND sender_id <> $2
+       AND read_at IS NULL`,
+      [req.params.id, req.session.user.id]
+    );
+
+    res.json({ message: 'Сообщения отмечены как прочитанные' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Не удалось отметить сообщения' });
   }
 });
 
@@ -479,7 +790,8 @@ app.post('/api/chats/:id/messages', requireAuth, async (req, res) => {
     const result = await pool.query(
       `INSERT INTO messages (conversation_id, sender_id, content)
        VALUES ($1, $2, $3)
-       RETURNING id, content, created_at, sender_id`,
+       RETURNING id, content, created_at, sender_id,
+                 delivered_at, read_at`,
       [req.params.id, req.session.user.id, content]
     );
 
@@ -492,8 +804,14 @@ app.post('/api/chats/:id/messages', requireAuth, async (req, res) => {
 
 // HEALTH CHECK
 
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'NOVAGRAM online' });
+app.get('/api/health', async (req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.json({ status: 'NOVAGRAM online' });
+  } catch (error) {
+    console.error(error);
+    res.status(503).json({ status: 'Database unavailable' });
+  }
 });
 
 app.listen(PORT, () => {
