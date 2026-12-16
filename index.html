@@ -10,456 +10,97 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  min-height: 100vh;
-  background: #080b16;
-  color: #fff;
-  font-family: 'Manrope', sans-serif;
-  padding: 20px;
-}
-
-button, input, textarea {
-  font: inherit;
-}
-
-button {
-  cursor: pointer;
-}
-
-.background {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 20% 20%, #1748a52b, transparent 35%),
-    radial-gradient(circle at 80% 80%, #243d9a25, transparent 35%);
-}
-
-.hidden {
-  display: none !important;
-}
-
-.container {
-  width: 100%;
-  max-width: 430px;
-  position: relative;
-  z-index: 1;
-  margin: 40px auto;
-}
-
-.logo {
-  text-align: center;
-  font-size: 34px;
-  font-weight: 800;
-  letter-spacing: 5px;
-  margin-bottom: 12px;
-}
-
-.logo span, .small-logo span {
-  color: #5385ff;
-}
-
-.subtitle {
-  text-align: center;
-  color: #8791a8;
-  font-size: 13px;
-  margin-bottom: 35px;
-}
-
-.panel {
-  background: #111625;
-  border: 1px solid #252e45;
-  border-radius: 25px;
-  padding: 28px;
-  box-shadow: 0 25px 80px #0007;
-  animation: appear .4s ease;
-}
-
-@keyframes appear {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-h2 {
-  font-size: 23px;
-  margin-bottom: 8px;
-}
-
-.description {
-  color: #8993a9;
-  font-size: 13px;
-  margin-bottom: 25px;
-}
-
-label {
-  display: block;
-  font-size: 12px;
-  color: #aab4ca;
-  margin-bottom: 8px;
-}
-
-input {
-  width: 100%;
-  padding: 15px;
-  background: #0a1020;
-  border: 1px solid #29334c;
-  border-radius: 12px;
-  outline: none;
-  color: white;
-  font-size: 14px;
-  margin-bottom: 18px;
-}
-
-input:focus, textarea:focus {
-  border-color: #5485ff;
-}
-
-.main-button {
-  width: 100%;
-  padding: 15px;
-  border: 0;
-  border-radius: 12px;
-  background: linear-gradient(110deg, #3975f6, #6558ed);
-  color: white;
-  font-weight: 800;
-  font-size: 14px;
-}
-
-.switch {
-  text-align: center;
-  color: #8993a9;
-  font-size: 13px;
-  margin-top: 22px;
-}
-
-.switch button {
-  background: none;
-  border: 0;
-  color: #6794ff;
-  font-weight: 700;
-}
-
-.message {
-  font-size: 12px;
-  margin-top: 15px;
-  text-align: center;
-  min-height: 18px;
-  color: #ff7777;
-}
-
-.footer {
-  color: #566079;
-  font-size: 11px;
-  text-align: center;
-  margin-top: 22px;
-}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:#080b16;color:#fff;font-family:Manrope,sans-serif;padding:20px}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+.background{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 20% 20%,#1748a52b,transparent 35%),radial-gradient(circle at 80% 80%,#243d9a25,transparent 35%)}
+.hidden{display:none!important}
+.container{width:100%;max-width:430px;position:relative;z-index:1;margin:40px auto}
+.logo{text-align:center;font-size:34px;font-weight:800;letter-spacing:5px;margin-bottom:12px}
+.logo span,.small-logo span{color:#5385ff}
+.subtitle{text-align:center;color:#8791a8;font-size:13px;margin-bottom:35px}
+.panel{background:#111625;border:1px solid #252e45;border-radius:25px;padding:28px;box-shadow:0 25px 80px #0007;animation:appear .4s ease}
+@keyframes appear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+h2{font-size:23px;margin-bottom:8px}
+.description{color:#8993a9;font-size:13px;margin-bottom:25px}
+label{display:block;font-size:12px;color:#aab4ca;margin-bottom:8px}
+input{width:100%;padding:15px;background:#0a1020;border:1px solid #29334c;border-radius:12px;outline:none;color:white;font-size:14px;margin-bottom:18px}
+input:focus,textarea:focus{border-color:#5485ff}
+.main-button{width:100%;padding:15px;border:0;border-radius:12px;background:linear-gradient(110deg,#3975f6,#6558ed);color:white;font-weight:800;font-size:14px}
+.switch{text-align:center;color:#8993a9;font-size:13px;margin-top:22px}
+.switch button{background:none;border:0;color:#6794ff;font-weight:700}
+.message{font-size:12px;margin-top:15px;text-align:center;min-height:18px;color:#ff7777}
+.footer{color:#566079;font-size:11px;text-align:center;margin-top:22px}
 
 /* APP */
-
-.dashboard {
-  width: 100%;
-  max-width: 1050px;
-  margin: 15px auto;
-  position: relative;
-  z-index: 1;
-}
-
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 22px;
-}
-
-.small-logo {
-  font-size: 23px;
-  font-weight: 800;
-  letter-spacing: 3px;
-}
-
-.online-status {
-  color: #55d69a;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.app-layout {
-  display: grid;
-  grid-template-columns: 340px 1fr;
-  gap: 16px;
-  min-height: 620px;
-}
-
-.sidebar, .chat-window {
-  background: #111625;
-  border: 1px solid #252e45;
-  border-radius: 20px;
-  overflow: hidden;
-}
-
-.sidebar {
-  padding: 20px;
-}
-
-.sidebar-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 18px;
-}
-
-.sidebar-heading h2 {
-  font-size: 20px;
-}
-
-.account-name {
-  color: #8791a8;
-  font-size: 11px;
-}
-
-.search-input {
-  margin-bottom: 12px;
-}
-
-.section-label {
-  color: #71809c;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-  margin: 20px 0 10px;
-}
-
-.user-result, .chat-item {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  padding: 12px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: white;
-  text-align: left;
-  border-radius: 13px;
-  margin-bottom: 5px;
-}
-
-.user-result:hover, .chat-item:hover {
-  background: #1a2338;
-}
-
-.chat-item.active {
-  background: #1c2b4d;
-  border-color: #355a9e;
-}
-
-.avatar {
-  width: 43px;
-  height: 43px;
-  min-width: 43px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #3975f6, #7556ed);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 17px;
-  font-weight: 800;
-}
-
-.user-info {
-  min-width: 0;
-  flex: 1;
-}
-
-.user-info strong {
-  display: block;
-  font-size: 13px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.user-info small {
-  display: block;
-  color: #8791a8;
-  font-size: 11px;
-  margin-top: 4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.empty-list {
-  color: #78839a;
-  font-size: 12px;
-  text-align: center;
-  padding: 18px 5px;
-  line-height: 1.6;
-}
-
-.logout {
-  width: 100%;
-  margin-top: 22px;
-  background: #291a27;
-  color: #ff8296;
-  border: 1px solid #512b40;
-  padding: 12px;
-  border-radius: 11px;
-}
+.dashboard{width:100%;max-width:1050px;margin:15px auto;position:relative;z-index:1}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.small-logo{font-size:23px;font-weight:800;letter-spacing:3px}
+.online-status{color:#55d69a;font-size:11px;font-weight:700}
+.app-layout{display:grid;grid-template-columns:340px 1fr;gap:16px;min-height:620px}
+.sidebar,.chat-window{background:#111625;border:1px solid #252e45;border-radius:20px;overflow:hidden}
+.sidebar{padding:20px}
+.sidebar-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.sidebar-heading h2{font-size:20px}
+.account-name{color:#8791a8;font-size:11px}
+.search-input{margin-bottom:12px}
+.section-label{color:#71809c;font-size:10px;font-weight:800;letter-spacing:1.5px;margin:20px 0 10px}
+.user-result,.chat-item{display:flex;align-items:center;gap:11px;width:100%;padding:12px;border:1px solid transparent;background:transparent;color:white;text-align:left;border-radius:13px;margin-bottom:5px}
+.user-result:hover,.chat-item:hover{background:#1a2338}
+.chat-item.active{background:#1c2b4d;border-color:#355a9e}
+.avatar{width:43px;height:43px;min-width:43px;border-radius:14px;background:linear-gradient(135deg,#3975f6,#7556ed);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800}
+.user-info{min-width:0;flex:1}
+.user-info strong{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-info small{display:block;color:#8791a8;font-size:11px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty-list{color:#78839a;font-size:12px;text-align:center;padding:18px 5px;line-height:1.6}
+.logout{width:100%;margin-top:12px;background:#291a27;color:#ff8296;border:1px solid #512b40;padding:12px;border-radius:11px}
+.profile-button{width:100%;display:flex;align-items:center;gap:12px;padding:12px;background:#17223a;border:1px solid #2c4168;color:white;border-radius:13px;text-align:left;margin-bottom:15px}
+.profile-button .avatar{width:38px;height:38px;min-width:38px}
+.profile-button small{display:block;color:#8791a8;font-size:10px;margin-top:3px}
 
 /* CHAT */
+.chat-window{display:flex;flex-direction:column;min-height:620px}
+.chat-header{padding:17px 20px;border-bottom:1px solid #252e45;display:flex;align-items:center;gap:12px;min-height:76px}
+.chat-header h3{font-size:14px}
+.chat-header p{color:#55d69a;font-size:10px;margin-top:4px}
+.chat-placeholder{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:25px;color:#7c879e;font-size:13px;line-height:1.8}
+.placeholder-icon{font-size:42px;margin-bottom:12px}
+.messages{flex:1;padding:20px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;max-height:460px;min-height:350px}
+.bubble{max-width:78%;padding:11px 14px;border-radius:15px;background:#202a40;align-self:flex-start;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
+.bubble.mine{align-self:flex-end;background:linear-gradient(120deg,#326ee9,#594ee0)}
+.bubble small{display:block;color:#c3d0ee;opacity:.7;font-size:9px;text-align:right;margin-top:5px}
+.send-area{display:flex;gap:10px;padding:15px;border-top:1px solid #252e45}
+.send-area textarea{flex:1;min-width:0;resize:none;height:46px;max-height:100px;padding:13px;background:#0a1020;border:1px solid #29334c;border-radius:12px;outline:none;color:white;font-size:13px}
+.send-button{width:48px;min-width:48px;border:0;border-radius:12px;color:white;background:linear-gradient(110deg,#3975f6,#6558ed);font-size:20px}
+.chat-error{color:#ff8888;font-size:11px;padding:0 15px 10px}
+.profile-open{margin-left:auto;background:#1a2742;border:1px solid #344d7b;color:#9bbaff;border-radius:10px;padding:9px 12px;font-size:11px}
 
-.chat-window {
-  display: flex;
-  flex-direction: column;
-  min-height: 620px;
-}
+/* PROFILE MODAL */
+.modal-backdrop{position:fixed;inset:0;background:#000b;z-index:10;display:flex;align-items:center;justify-content:center;padding:18px}
+.profile-modal{width:100%;max-width:390px;background:#111625;border:1px solid #2b3854;border-radius:23px;padding:25px;box-shadow:0 25px 80px #0009;animation:appear .25s ease}
+.modal-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.modal-top h2{font-size:20px;margin:0}
+.close-button{width:34px;height:34px;border-radius:10px;border:1px solid #34405b;background:#1b2438;color:#fff;font-size:20px}
+.profile-center{text-align:center;margin-bottom:24px}
+.big-avatar{width:92px;height:92px;border-radius:28px;margin:0 auto 15px;background:linear-gradient(135deg,#3975f6,#7556ed);display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800;box-shadow:0 10px 35px #3975f644}
+.profile-center h2{font-size:21px;margin-bottom:5px}
+.profile-center p{font-size:12px;color:#8290aa}
+.profile-bio{background:#0b1222;border:1px solid #26334d;border-radius:13px;padding:15px;margin-bottom:20px;color:#c4cde0;font-size:13px;line-height:1.6;overflow-wrap:anywhere;min-height:55px}
+.profile-meta{font-size:11px;color:#74819b;text-align:center;margin-bottom:18px}
+.modal-actions{display:flex;gap:10px}
+.modal-actions button{flex:1}
+.secondary-button{padding:14px;border:1px solid #34415d;border-radius:12px;background:#1a2337;color:#dce5ff;font-weight:700}
+.profile-error{font-size:12px;color:#ff8888;text-align:center;margin-top:12px;min-height:16px}
 
-.chat-header {
-  padding: 17px 20px;
-  border-bottom: 1px solid #252e45;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 76px;
-}
-
-.chat-header h3 {
-  font-size: 14px;
-}
-
-.chat-header p {
-  color: #55d69a;
-  font-size: 10px;
-  margin-top: 4px;
-}
-
-.chat-placeholder {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 25px;
-  color: #7c879e;
-  font-size: 13px;
-  line-height: 1.8;
-}
-
-.placeholder-icon {
-  font-size: 42px;
-  margin-bottom: 12px;
-}
-
-.messages {
-  flex: 1;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  overflow-y: auto;
-  max-height: 460px;
-  min-height: 350px;
-}
-
-.bubble {
-  max-width: 78%;
-  padding: 11px 14px;
-  border-radius: 15px;
-  background: #202a40;
-  align-self: flex-start;
-  overflow-wrap: anywhere;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.bubble.mine {
-  align-self: flex-end;
-  background: linear-gradient(120deg, #326ee9, #594ee0);
-}
-
-.bubble small {
-  display: block;
-  color: #c3d0ee;
-  opacity: .7;
-  font-size: 9px;
-  text-align: right;
-  margin-top: 5px;
-}
-
-.send-area {
-  display: flex;
-  gap: 10px;
-  padding: 15px;
-  border-top: 1px solid #252e45;
-}
-
-.send-area textarea {
-  flex: 1;
-  min-width: 0;
-  resize: none;
-  height: 46px;
-  max-height: 100px;
-  padding: 13px;
-  background: #0a1020;
-  border: 1px solid #29334c;
-  border-radius: 12px;
-  outline: none;
-  color: white;
-  font-size: 13px;
-}
-
-.send-button {
-  width: 48px;
-  min-width: 48px;
-  border: 0;
-  border-radius: 12px;
-  color: white;
-  background: linear-gradient(110deg, #3975f6, #6558ed);
-  font-size: 20px;
-}
-
-.chat-error {
-  color: #ff8888;
-  font-size: 11px;
-  padding: 0 15px 10px;
-}
-
-@media(max-width:700px) {
-  body {
-    padding: 10px;
-  }
-
-  .dashboard {
-    margin: 5px auto;
-  }
-
-  .app-layout {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
-  .sidebar {
-    padding: 15px;
-  }
-
-  .chat-window {
-    min-height: 500px;
-  }
-
-  .messages {
-    min-height: 280px;
-    max-height: 400px;
-  }
-
-  .chat-placeholder {
-    min-height: 300px;
-  }
+@media(max-width:700px){
+body{padding:10px}
+.dashboard{margin:5px auto}
+.app-layout{grid-template-columns:1fr;gap:12px}
+.sidebar{padding:15px}
+.chat-window{min-height:500px}
+.messages{min-height:280px;max-height:400px}
+.chat-placeholder{min-height:300px}
 }
 </style>
 </head>
@@ -467,67 +108,40 @@ input:focus, textarea:focus {
 <body>
 <div class="background"></div>
 
-<!-- AUTH -->
 <main class="container" id="authScreen">
   <div class="logo">NOVA<span>GRAM</span></div>
   <div class="subtitle">Твоя связь. Твои люди. Твой мир.</div>
-
   <section class="panel">
     <div id="loginForm">
       <h2>С возвращением</h2>
       <p class="description">Войди в свой аккаунт NOVAGRAM</p>
-
       <form id="login">
         <label for="loginUsername">Имя пользователя</label>
-        <input id="loginUsername" name="username"
-          placeholder="Например, nova123"
-          autocomplete="username" required>
-
+        <input id="loginUsername" name="username" placeholder="Например, nova123" autocomplete="username" required>
         <label for="loginPassword">Пароль</label>
-        <input id="loginPassword" name="password"
-          type="password" placeholder="Твой пароль"
-          autocomplete="current-password" required>
-
+        <input id="loginPassword" name="password" type="password" placeholder="Твой пароль" autocomplete="current-password" required>
         <button class="main-button" type="submit">Войти в NOVAGRAM</button>
       </form>
-
-      <div class="switch">
-        Нет аккаунта?
-        <button id="showRegister" type="button">Создать аккаунт</button>
-      </div>
+      <div class="switch">Нет аккаунта? <button id="showRegister" type="button">Создать аккаунт</button></div>
     </div>
 
     <div id="registerForm" class="hidden">
       <h2>Создать аккаунт</h2>
       <p class="description">Присоединяйся к NOVAGRAM</p>
-
       <form id="register">
         <label for="registerUsername">Имя пользователя</label>
-        <input id="registerUsername" name="username"
-          placeholder="От 3 до 24 символов"
-          autocomplete="username" required>
-
+        <input id="registerUsername" name="username" placeholder="От 3 до 24 символов" autocomplete="username" required>
         <label for="registerPassword">Пароль</label>
-        <input id="registerPassword" name="password"
-          type="password" placeholder="Минимум 8 символов"
-          autocomplete="new-password" required>
-
+        <input id="registerPassword" name="password" type="password" placeholder="Минимум 8 символов" autocomplete="new-password" required>
         <button class="main-button" type="submit">Зарегистрироваться</button>
       </form>
-
-      <div class="switch">
-        Уже есть аккаунт?
-        <button id="showLogin" type="button">Войти</button>
-      </div>
+      <div class="switch">Уже есть аккаунт? <button id="showLogin" type="button">Войти</button></div>
     </div>
-
     <div class="message" id="message" role="status"></div>
   </section>
-
   <div class="footer">NOVAGRAM © 2026</div>
 </main>
 
-<!-- MESSENGER -->
 <main class="dashboard hidden" id="dashboard">
   <div class="topbar">
     <div class="small-logo">NOVA<span>GRAM</span></div>
@@ -535,33 +149,31 @@ input:focus, textarea:focus {
   </div>
 
   <div class="app-layout">
-
     <aside class="sidebar">
       <div class="sidebar-heading">
         <h2>Сообщения</h2>
         <span class="account-name" id="accountName"></span>
       </div>
 
-      <input
-        class="search-input"
-        id="userSearch"
-        type="search"
-        placeholder="Найти пользователя..."
-        autocomplete="off"
-      >
+      <button class="profile-button" id="myProfileButton">
+        <div class="avatar" id="myAvatar">N</div>
+        <div>
+          <strong id="myDisplayName">Мой профиль</strong>
+          <small id="myUsername">@username · Мой профиль</small>
+        </div>
+        <span style="margin-left:auto;color:#83a8ff">›</span>
+      </button>
 
+      <input class="search-input" id="userSearch" type="search" placeholder="Найти пользователя..." autocomplete="off">
       <div id="searchResults"></div>
 
       <div class="section-label">МОИ ЧАТЫ</div>
-      <div id="chatList">
-        <div class="empty-list">Загружаем чаты...</div>
-      </div>
+      <div id="chatList"><div class="empty-list">Загружаем чаты...</div></div>
 
       <button class="logout" id="logout">Выйти из аккаунта</button>
     </aside>
 
     <section class="chat-window">
-
       <div id="chatPlaceholder" class="chat-placeholder">
         <div>
           <div class="placeholder-icon">✉️</div>
@@ -573,34 +185,58 @@ input:focus, textarea:focus {
       <div id="activeChat" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
         <div class="chat-header">
           <div class="avatar" id="chatAvatar">N</div>
-          <div>
+          <div style="min-width:0">
             <h3 id="chatUsername">Пользователь</h3>
             <p>● Личный чат</p>
           </div>
+          <button class="profile-open" id="chatProfileButton">Профиль</button>
         </div>
 
-        <div class="messages" id="messages">
-          <div class="empty-list">Загружаем сообщения...</div>
-        </div>
-
+        <div class="messages" id="messages"><div class="empty-list">Загружаем сообщения...</div></div>
         <div class="chat-error" id="chatError"></div>
 
         <form class="send-area" id="sendForm">
-          <textarea
-            id="messageInput"
-            maxlength="2000"
-            placeholder="Написать сообщение..."
-            required
-          ></textarea>
+          <textarea id="messageInput" maxlength="2000" placeholder="Написать сообщение..." required></textarea>
           <button class="send-button" type="submit" aria-label="Отправить">➤</button>
         </form>
       </div>
-
     </section>
   </div>
-
   <div class="footer">NOVAGRAM © 2026</div>
 </main>
+
+<!-- PROFILE MODAL -->
+<div class="modal-backdrop hidden" id="profileBackdrop">
+  <section class="profile-modal">
+    <div class="modal-top">
+      <h2 id="profileModalTitle">Профиль</h2>
+      <button class="close-button" id="closeProfile">×</button>
+    </div>
+
+    <div id="profileView">
+      <div class="profile-center">
+        <div class="big-avatar" id="profileAvatar">N</div>
+        <h2 id="profileDisplayName">Пользователь</h2>
+        <p id="profileUsername">@username</p>
+      </div>
+      <div class="profile-bio" id="profileBio">Пользователь пока ничего не рассказал о себе.</div>
+      <div class="profile-meta" id="profileCreated"></div>
+      <div class="modal-actions">
+        <button class="secondary-button" id="editProfileButton">Редактировать</button>
+      </div>
+    </div>
+
+    <form id="profileEdit" class="hidden">
+      <label for="editDisplayName">Отображаемое имя</label>
+      <input id="editDisplayName" maxlength="40" placeholder="Как тебя называть?" required>
+      <label for="editBio">О себе</label>
+      <textarea id="editBio" maxlength="160" placeholder="Расскажи немного о себе..." style="width:100%;height:105px;resize:none;padding:13px;background:#0a1020;border:1px solid #29334c;border-radius:12px;color:white;outline:none;margin-bottom:18px"></textarea>
+      <div style="color:#74819b;font-size:10px;text-align:right;margin-top:-12px;margin-bottom:16px"><span id="bioCount">0</span>/160</div>
+      <button class="main-button" type="submit" id="saveProfileButton">Сохранить изменения</button>
+      <div class="profile-error" id="profileError"></div>
+    </form>
+  </section>
+</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -611,53 +247,45 @@ const message = $('message');
 
 let currentUser = null;
 let currentChatId = null;
-let currentChatUsername = '';
+let currentChatUserId = null;
 let searchTimer = null;
 let messageTimer = null;
 let chatRefreshTimer = null;
 let loadingMessages = false;
+let profileMode = 'view';
+let viewedProfile = null;
+
+function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
+  })[char]);
+}
+
+function initial(name) {
+  return String(name || '?').trim().charAt(0).toUpperCase() || '?';
+}
 
 function showMessage(text, success = false) {
   message.style.color = success ? '#55d69a' : '#ff7777';
   message.textContent = text;
 }
 
-function escapeHTML(value) {
-  return String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#039;'
-  })[char]);
-}
-
-async function api(url, data) {
+async function api(url, data, method) {
   const options = {
-    method: data !== undefined ? 'POST' : 'GET',
+    method: method || (data !== undefined ? 'POST' : 'GET'),
     credentials: 'same-origin',
-    headers: data !== undefined
-      ? { 'Content-Type': 'application/json' }
-      : {}
+    headers: data !== undefined ? {'Content-Type':'application/json'} : {}
   };
 
-  if (data !== undefined) {
-    options.body = JSON.stringify(data);
-  }
+  if (data !== undefined) options.body = JSON.stringify(data);
 
   const response = await fetch(url, options);
-
   let result;
-  try {
-    result = await response.json();
-  } catch {
-    throw new Error('Сервер вернул некорректный ответ');
-  }
 
-  if (!response.ok) {
-    throw new Error(result.error || 'Произошла ошибка');
-  }
+  try { result = await response.json(); }
+  catch { throw new Error('Сервер вернул некорректный ответ'); }
 
+  if (!response.ok) throw new Error(result.error || 'Произошла ошибка');
   return result;
 }
 
@@ -665,16 +293,21 @@ async function api(url, data) {
 
 function showDashboard(user) {
   currentUser = user;
-
   authScreen.classList.add('hidden');
   dashboard.classList.remove('hidden');
-
-  $('accountName').textContent = '@' + user.username;
-
+  updateMyProfilePreview();
   loadChats();
 
   clearInterval(chatRefreshTimer);
   chatRefreshTimer = setInterval(loadChats, 10000);
+}
+
+function updateMyProfilePreview() {
+  if (!currentUser) return;
+  $('accountName').textContent = '@' + currentUser.username;
+  $('myDisplayName').textContent = currentUser.display_name || currentUser.username;
+  $('myUsername').textContent = '@' + currentUser.username + ' · Мой профиль';
+  $('myAvatar').textContent = initial(currentUser.display_name || currentUser.username);
 }
 
 $('showRegister').onclick = () => {
@@ -691,7 +324,6 @@ $('showLogin').onclick = () => {
 
 $('login').addEventListener('submit', async event => {
   event.preventDefault();
-
   const button = $('login').querySelector('button');
   button.disabled = true;
   button.textContent = 'Входим...';
@@ -701,7 +333,6 @@ $('login').addEventListener('submit', async event => {
       username: $('loginUsername').value.trim(),
       password: $('loginPassword').value
     });
-
     showDashboard(result.user);
   } catch (error) {
     showMessage(error.message);
@@ -713,7 +344,6 @@ $('login').addEventListener('submit', async event => {
 
 $('register').addEventListener('submit', async event => {
   event.preventDefault();
-
   const button = $('register').querySelector('button');
   button.disabled = true;
   button.textContent = 'Создаём аккаунт...';
@@ -723,7 +353,6 @@ $('register').addEventListener('submit', async event => {
       username: $('registerUsername').value.trim(),
       password: $('registerPassword').value
     });
-
     showDashboard(result.user);
   } catch (error) {
     showMessage(error.message);
@@ -733,11 +362,113 @@ $('register').addEventListener('submit', async event => {
   }
 });
 
-/* USER SEARCH */
+/* PROFILE */
+
+function openProfileModal() {
+  $('profileBackdrop').classList.remove('hidden');
+  $('profileError').textContent = '';
+}
+
+function closeProfileModal() {
+  $('profileBackdrop').classList.add('hidden');
+}
+
+function showProfileView(user) {
+  profileMode = 'view';
+  viewedProfile = user;
+  $('profileModalTitle').textContent = 'Профиль пользователя';
+  $('profileView').classList.remove('hidden');
+  $('profileEdit').classList.add('hidden');
+
+  $('profileAvatar').textContent = initial(user.display_name || user.username);
+  $('profileDisplayName').textContent = user.display_name || user.username;
+  $('profileUsername').textContent = '@' + user.username;
+  $('profileBio').textContent = user.bio || 'Пользователь пока ничего не рассказал о себе.';
+
+  $('profileCreated').textContent = user.created_at
+    ? 'В NOVAGRAM с ' + new Date(user.created_at).toLocaleDateString('ru-RU')
+    : '';
+
+  const ownProfile = String(user.id) === String(currentUser.id);
+  $('editProfileButton').classList.toggle('hidden', !ownProfile);
+}
+
+async function openMyProfile() {
+  try {
+    const result = await api('/api/me');
+    currentUser = result.user;
+    updateMyProfilePreview();
+    showProfileView(currentUser);
+    openProfileModal();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function openUserProfile(userId) {
+  try {
+    const result = await api('/api/users/' + encodeURIComponent(userId));
+    showProfileView(result.user);
+    openProfileModal();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+$('myProfileButton').onclick = openMyProfile;
+$('chatProfileButton').onclick = () => {
+  if (currentChatUserId) openUserProfile(currentChatUserId);
+};
+
+$('closeProfile').onclick = closeProfileModal;
+
+$('profileBackdrop').addEventListener('click', event => {
+  if (event.target === $('profileBackdrop')) closeProfileModal();
+});
+
+$('editProfileButton').onclick = () => {
+  profileMode = 'edit';
+  $('profileModalTitle').textContent = 'Редактировать профиль';
+  $('profileView').classList.add('hidden');
+  $('profileEdit').classList.remove('hidden');
+  $('editDisplayName').value = currentUser.display_name || currentUser.username;
+  $('editBio').value = currentUser.bio || '';
+  $('bioCount').textContent = $('editBio').value.length;
+};
+
+$('editBio').addEventListener('input', () => {
+  $('bioCount').textContent = $('editBio').value.length;
+});
+
+$('profileEdit').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('saveProfileButton');
+  button.disabled = true;
+  button.textContent = 'Сохраняем...';
+  $('profileError').textContent = '';
+
+  try {
+    const result = await api('/api/profile', {
+      displayName: $('editDisplayName').value.trim(),
+      bio: $('editBio').value.trim()
+    }, 'PUT');
+
+    currentUser = result.user;
+    updateMyProfilePreview();
+    showProfileView(currentUser);
+    await loadChats();
+  } catch (error) {
+    $('profileError').textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Сохранить изменения';
+  }
+});
+
+/* SEARCH */
 
 $('userSearch').addEventListener('input', () => {
   clearTimeout(searchTimer);
-
   const query = $('userSearch').value.trim();
 
   if (!query) {
@@ -755,7 +486,7 @@ async function searchUsers(query) {
   try {
     const data = await api('/api/users?search=' + encodeURIComponent(query));
 
-    if (!data.users || data.users.length === 0) {
+    if (!data.users?.length) {
       results.innerHTML = '<div class="empty-list">Пользователи не найдены</div>';
       return;
     }
@@ -763,21 +494,28 @@ async function searchUsers(query) {
     results.innerHTML = `
       <div class="section-label">РЕЗУЛЬТАТЫ ПОИСКА</div>
       ${data.users.map(user => `
-        <button class="user-result" data-user-id="${escapeHTML(user.id)}"
-          data-username="${escapeHTML(user.username)}">
-          <div class="avatar">${escapeHTML(user.username.charAt(0).toUpperCase())}</div>
+        <div class="user-result" style="cursor:pointer" data-user-id="${escapeHTML(user.id)}">
+          <div class="avatar">${escapeHTML(initial(user.display_name || user.username))}</div>
           <div class="user-info">
-            <strong>${escapeHTML(user.username)}</strong>
-            <small>Нажми, чтобы написать</small>
+            <strong>${escapeHTML(user.display_name || user.username)}</strong>
+            <small>@${escapeHTML(user.username)}</small>
           </div>
-          <span style="color:#6794ff">＋</span>
-        </button>
+          <button class="profile-open" data-profile-id="${escapeHTML(user.id)}">Профиль</button>
+        </div>
       `).join('')}
     `;
 
-    results.querySelectorAll('[data-user-id]').forEach(button => {
-      button.addEventListener('click', () => {
-        createChat(button.dataset.userId);
+    results.querySelectorAll('[data-user-id]').forEach(element => {
+      element.addEventListener('click', event => {
+        if (event.target.closest('[data-profile-id]')) return;
+        createChat(element.dataset.userId);
+      });
+    });
+
+    results.querySelectorAll('[data-profile-id]').forEach(button => {
+      button.addEventListener('click', event => {
+        event.stopPropagation();
+        openUserProfile(button.dataset.profileId);
       });
     });
 
@@ -790,25 +528,17 @@ async function searchUsers(query) {
 
 async function createChat(userId) {
   try {
-    const result = await api('/api/chats', {
-      userId: userId
-    });
-
+    const result = await api('/api/chats', {userId});
     $('userSearch').value = '';
     $('searchResults').innerHTML = '';
-
     await loadChats();
-
-    if (result.chat && result.chat.id) {
-      await openChat(result.chat.id);
-    }
-
+    if (result.chat?.id) await openChat(result.chat.id);
   } catch (error) {
     alert(error.message);
   }
 }
 
-/* CHAT LIST */
+/* CHATS */
 
 async function loadChats() {
   try {
@@ -823,11 +553,12 @@ async function loadChats() {
 
     list.innerHTML = chats.map(chat => `
       <button class="chat-item ${String(chat.id) === String(currentChatId) ? 'active' : ''}"
-        data-chat-id="${escapeHTML(chat.id)}">
-        <div class="avatar">${escapeHTML((chat.username || '?').charAt(0).toUpperCase())}</div>
+        data-chat-id="${escapeHTML(chat.id)}"
+        data-user-id="${escapeHTML(chat.user_id)}">
+        <div class="avatar">${escapeHTML(initial(chat.display_name || chat.username))}</div>
         <div class="user-info">
-          <strong>${escapeHTML(chat.username || 'Пользователь')}</strong>
-          <small>${escapeHTML(chat.last_message || 'Начните общение')}</small>
+          <strong>${escapeHTML(chat.display_name || chat.username)}</strong>
+          <small>${escapeHTML(chat.last_message || '@' + chat.username)}</small>
         </div>
       </button>
     `).join('');
@@ -837,8 +568,7 @@ async function loadChats() {
     });
 
   } catch (error) {
-    $('chatList').innerHTML =
-      `<div class="empty-list">${escapeHTML(error.message)}</div>`;
+    $('chatList').innerHTML = `<div class="empty-list">${escapeHTML(error.message)}</div>`;
   }
 }
 
@@ -846,63 +576,48 @@ async function loadChats() {
 
 async function openChat(chatId) {
   currentChatId = chatId;
-
   clearInterval(messageTimer);
 
   $('chatPlaceholder').classList.add('hidden');
   $('activeChat').classList.remove('hidden');
   $('chatError').textContent = '';
-
-  $('messages').innerHTML =
-    '<div class="empty-list">Загружаем переписку...</div>';
+  $('messages').innerHTML = '<div class="empty-list">Загружаем переписку...</div>';
 
   const selected = document.querySelector(
     `[data-chat-id="${CSS.escape(String(chatId))}"]`
   );
 
   if (selected) {
-    currentChatUsername =
-      selected.querySelector('strong')?.textContent || 'Пользователь';
+    currentChatUserId = selected.dataset.userId;
+    currentChatUsername = selected.querySelector('strong')?.textContent || 'Пользователь';
   }
 
   $('chatUsername').textContent = currentChatUsername;
-  $('chatAvatar').textContent =
-    currentChatUsername.charAt(0).toUpperCase();
+  $('chatAvatar').textContent = initial(currentChatUsername);
 
   await loadMessages();
-
   messageTimer = setInterval(loadMessages, 3500);
-
   await loadChats();
 }
 
-/* LOAD MESSAGES */
+/* MESSAGES */
+
+let currentChatUsername = '';
 
 async function loadMessages() {
   if (!currentChatId || loadingMessages) return;
-
   loadingMessages = true;
 
   try {
-    const data = await api(
-      '/api/chats/' + encodeURIComponent(currentChatId) + '/messages'
-    );
-
+    const data = await api('/api/chats/' + encodeURIComponent(currentChatId) + '/messages');
     const messages = data.messages || [];
     const box = $('messages');
-
-    const nearBottom =
-      box.scrollHeight - box.scrollTop - box.clientHeight < 100;
+    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 100;
 
     box.innerHTML = messages.map(item => {
-      const mine =
-        String(item.sender_id) === String(currentUser.id);
-
+      const mine = String(item.sender_id) === String(currentUser.id);
       const date = item.created_at
-        ? new Date(item.created_at).toLocaleTimeString('ru-RU', {
-            hour: '2-digit',
-            minute: '2-digit'
-          })
+        ? new Date(item.created_at).toLocaleTimeString('ru-RU', {hour:'2-digit',minute:'2-digit'})
         : '';
 
       return `
@@ -914,14 +629,12 @@ async function loadMessages() {
     }).join('');
 
     if (!messages.length) {
-      box.innerHTML =
-        '<div class="empty-list">Пока нет сообщений.<br>Напиши первым!</div>';
+      box.innerHTML = '<div class="empty-list">Пока нет сообщений.<br>Напиши первым!</div>';
     } else if (nearBottom) {
       box.scrollTop = box.scrollHeight;
     }
 
     $('chatError').textContent = '';
-
   } catch (error) {
     $('chatError').textContent = error.message;
   } finally {
@@ -929,11 +642,10 @@ async function loadMessages() {
   }
 }
 
-/* SEND MESSAGE */
+/* SEND */
 
 $('sendForm').addEventListener('submit', async event => {
   event.preventDefault();
-
   const input = $('messageInput');
   const content = input.value.trim();
 
@@ -943,16 +655,10 @@ $('sendForm').addEventListener('submit', async event => {
   button.disabled = true;
 
   try {
-    await api(
-      '/api/chats/' + encodeURIComponent(currentChatId) + '/messages',
-      { content }
-    );
-
+    await api('/api/chats/' + encodeURIComponent(currentChatId) + '/messages', {content});
     input.value = '';
-
     await loadMessages();
     await loadChats();
-
   } catch (error) {
     $('chatError').textContent = error.message;
   } finally {
@@ -966,24 +672,18 @@ $('sendForm').addEventListener('submit', async event => {
 $('logout').onclick = async () => {
   try {
     await api('/api/logout', {});
-
     clearInterval(messageTimer);
     clearInterval(chatRefreshTimer);
-
     currentUser = null;
     currentChatId = null;
-
+    currentChatUserId = null;
     dashboard.classList.add('hidden');
     authScreen.classList.remove('hidden');
-
     $('login').reset();
     $('register').reset();
-
     $('registerForm').classList.add('hidden');
     $('loginForm').classList.remove('hidden');
-
     showMessage('Ты вышел из аккаунта.', true);
-
   } catch (error) {
     alert(error.message);
   }
