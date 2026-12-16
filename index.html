@@ -4,96 +4,459 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#090d18">
+<meta name="theme-color" content="#080b16">
 <title>NOVAGRAM — Messenger</title>
+
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{
- background:#090d18;color:#fff;
- font-family:Arial,sans-serif;
- min-height:100vh;
- display:flex;align-items:center;
- justify-content:center;
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
-.container{
- width:100%;max-width:430px;
- padding:25px;
+
+body {
+  min-height: 100vh;
+  background: #080b16;
+  color: #fff;
+  font-family: 'Manrope', sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
 }
-.logo{
- text-align:center;
- font-size:38px;font-weight:900;
- letter-spacing:3px;
- background:linear-gradient(90deg,#448cff,#a36bff);
- -webkit-background-clip:text;
- color:transparent;
- margin-bottom:12px;
+
+.background {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 20%, #1748a52b, transparent 35%),
+    radial-gradient(circle at 80% 80%, #243d9a25, transparent 35%);
 }
-.subtitle{
- text-align:center;color:#8492ac;
- margin-bottom:35px;font-size:14px;
+
+.container {
+  width: 100%;
+  max-width: 430px;
+  position: relative;
+  z-index: 1;
 }
-.card{
- background:#131b2b;
- border:1px solid #26334b;
- border-radius:22px;
- padding:27px;
- box-shadow:0 20px 70px #0005;
+
+.logo {
+  text-align: center;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 5px;
+  margin-bottom: 12px;
 }
-h2{text-align:center;margin-bottom:25px}
-input{
- width:100%;padding:15px;
- background:#0b1220;
- border:1px solid #293650;
- border-radius:12px;
- color:white;font-size:14px;
- margin-bottom:13px;
- outline:none;
+
+.logo span {
+  color: #5385ff;
 }
-input:focus{border-color:#548dff}
-button{
- width:100%;padding:15px;
- border:0;border-radius:12px;
- color:white;font-weight:bold;
- background:linear-gradient(110deg,#377bfa,#8557e8);
- cursor:pointer;
- font-size:15px;
+
+.subtitle {
+  text-align: center;
+  color: #8791a8;
+  font-size: 13px;
+  margin-bottom: 35px;
 }
-button:hover{filter:brightness(1.12)}
-.note{
- text-align:center;color:#73829c;
- font-size:12px;margin-top:22px;
+
+.panel {
+  background: #111625;
+  border: 1px solid #252e45;
+  border-radius: 25px;
+  padding: 28px;
+  box-shadow: 0 25px 80px #0007;
+  animation: appear .5s ease;
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+h2 {
+  font-size: 23px;
+  margin-bottom: 8px;
+}
+
+.description {
+  color: #8993a9;
+  font-size: 13px;
+  margin-bottom: 25px;
+}
+
+label {
+  display: block;
+  font-size: 12px;
+  color: #aab4ca;
+  margin-bottom: 8px;
+}
+
+input {
+  width: 100%;
+  padding: 15px;
+  background: #0a1020;
+  border: 1px solid #29334c;
+  border-radius: 12px;
+  outline: none;
+  color: white;
+  font-size: 14px;
+  margin-bottom: 18px;
+  font-family: inherit;
+}
+
+input:focus {
+  border-color: #5485ff;
+  box-shadow: 0 0 0 3px #5485ff20;
+}
+
+.main-button {
+  width: 100%;
+  padding: 15px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #3975f6, #6558ed);
+  color: white;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.main-button:active {
+  transform: scale(.98);
+}
+
+.switch {
+  text-align: center;
+  color: #8993a9;
+  font-size: 13px;
+  margin-top: 22px;
+}
+
+.switch button {
+  background: none;
+  border: 0;
+  color: #6794ff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.message {
+  font-size: 12px;
+  margin-top: 15px;
+  text-align: center;
+  min-height: 18px;
+  color: #ff7777;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.dashboard {
+  width: 100%;
+  max-width: 600px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+}
+
+.small-logo {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+.small-logo span {
+  color: #5385ff;
+}
+
+.user-card {
+  background: #111625;
+  border: 1px solid #252e45;
+  border-radius: 22px;
+  padding: 25px;
+}
+
+.avatar {
+  width: 65px;
+  height: 65px;
+  background: linear-gradient(135deg, #3975f6, #7556ed);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  font-size: 26px;
+  font-weight: 800;
+  margin-bottom: 20px;
+}
+
+.user-card h2 {
+  font-size: 25px;
+}
+
+.online {
+  color: #55d69a;
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.coming {
+  margin-top: 20px;
+  padding: 20px;
+  border-radius: 17px;
+  background: #0a1020;
+  border: 1px solid #252e45;
+}
+
+.coming h3 {
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+
+.coming p {
+  color: #8993a9;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.logout {
+  margin-top: 20px;
+  background: #291a27;
+  color: #ff8296;
+  border: 1px solid #512b40;
+  padding: 12px 17px;
+  border-radius: 11px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.footer {
+  color: #566079;
+  font-size: 11px;
+  text-align: center;
+  margin-top: 22px;
+}
+
+@media(max-width:480px) {
+  body { padding: 16px; }
+  .panel { padding: 23px; }
 }
 </style>
 </head>
-<body>
-<div class="container">
- <div class="logo">NOVAGRAM</div>
- <div class="subtitle">Твой мир. Твоё общение.</div>
 
- <div class="card">
-  <h2>Добро пожаловать</h2>
-  <input id="login" placeholder="Твой логин">
-  <input id="password" type="password" placeholder="Пароль">
-  <button onclick="enter()">Продолжить</button>
-  <div class="note" id="status">
-   Скоро здесь появится твой аккаунт
+<body>
+<div class="background"></div>
+
+<main class="container" id="authScreen">
+  <div class="logo">NOVA<span>GRAM</span></div>
+  <div class="subtitle">Твоя связь. Твои люди. Твой мир.</div>
+
+  <section class="panel">
+    <div id="loginForm">
+      <h2>С возвращением</h2>
+      <p class="description">Войди в свой аккаунт NOVAGRAM</p>
+
+      <form id="login">
+        <label for="loginUsername">Имя пользователя</label>
+        <input id="loginUsername" name="username"
+          placeholder="Например, nova123"
+          autocomplete="username" required>
+
+        <label for="loginPassword">Пароль</label>
+        <input id="loginPassword" name="password"
+          type="password" placeholder="Твой пароль"
+          autocomplete="current-password" required>
+
+        <button class="main-button" type="submit">Войти в NOVAGRAM</button>
+      </form>
+
+      <div class="switch">
+        Нет аккаунта?
+        <button id="showRegister">Создать аккаунт</button>
+      </div>
+    </div>
+
+    <div id="registerForm" class="hidden">
+      <h2>Создать аккаунт</h2>
+      <p class="description">Присоединяйся к NOVAGRAM</p>
+
+      <form id="register">
+        <label for="registerUsername">Имя пользователя</label>
+        <input id="registerUsername" name="username"
+          placeholder="От 3 до 24 символов"
+          autocomplete="username" required>
+
+        <label for="registerPassword">Пароль</label>
+        <input id="registerPassword" name="password"
+          type="password" placeholder="Минимум 8 символов"
+          autocomplete="new-password" required>
+
+        <button class="main-button" type="submit">Зарегистрироваться</button>
+      </form>
+
+      <div class="switch">
+        Уже есть аккаунт?
+        <button id="showLogin">Войти</button>
+      </div>
+    </div>
+
+    <div class="message" id="message" role="status"></div>
+  </section>
+
+  <div class="footer">NOVAGRAM © 2026</div>
+</main>
+
+<main class="dashboard hidden" id="dashboard">
+  <div class="topbar">
+    <div class="small-logo">NOVA<span>GRAM</span></div>
+    <div style="font-size:11px;color:#55d69a">● ONLINE</div>
   </div>
- </div>
-</div>
+
+  <section class="user-card">
+    <div class="avatar" id="avatar">N</div>
+    <h2 id="welcome">Привет!</h2>
+    <p class="online">● Ты вошёл в свой аккаунт</p>
+
+    <div class="coming">
+      <h3>Добро пожаловать в NOVAGRAM</h3>
+      <p>
+        Твой личный кабинет уже готов.
+        Скоро здесь появятся личные сообщения,
+        контакты, групповые чаты и профили.
+      </p>
+    </div>
+
+    <button class="logout" id="logout">Выйти из аккаунта</button>
+  </section>
+
+  <div class="footer">NOVAGRAM © 2026</div>
+</main>
 
 <script>
-function enter(){
- const login=document.getElementById('login').value.trim();
- const password=document.getElementById('password').value;
- const status=document.getElementById('status');
+const $ = id => document.getElementById(id);
 
- if(!login||!password){
-  status.textContent='Заполни оба поля';
-  return;
- }
+const authScreen = $('authScreen');
+const dashboard = $('dashboard');
+const message = $('message');
 
- status.textContent='Интерфейс готов! Регистрация появится на следующем этапе.';
+function showMessage(text, success = false) {
+  message.style.color = success ? '#55d69a' : '#ff7777';
+  message.textContent = text;
 }
+
+function showDashboard(user) {
+  authScreen.classList.add('hidden');
+  dashboard.classList.remove('hidden');
+  $('welcome').textContent = 'Привет, ' + user.username + '!';
+  $('avatar').textContent = user.username.charAt(0).toUpperCase();
+}
+
+async function api(url, data) {
+  const response = await fetch(url, {
+    method: data ? 'POST' : 'GET',
+    credentials: 'same-origin',
+    headers: data ? { 'Content-Type': 'application/json' } : {},
+    body: data ? JSON.stringify(data) : undefined
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.error || 'Произошла ошибка');
+  }
+
+  return result;
+}
+
+$('showRegister').onclick = () => {
+  $('loginForm').classList.add('hidden');
+  $('registerForm').classList.remove('hidden');
+  showMessage('');
+};
+
+$('showLogin').onclick = () => {
+  $('registerForm').classList.add('hidden');
+  $('loginForm').classList.remove('hidden');
+  showMessage('');
+};
+
+$('login').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('login').querySelector('button');
+  button.disabled = true;
+  button.textContent = 'Входим...';
+
+  try {
+    const result = await api('/api/login', {
+      username: $('loginUsername').value,
+      password: $('loginPassword').value
+    });
+
+    showDashboard(result.user);
+  } catch (error) {
+    showMessage(error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Войти в NOVAGRAM';
+  }
+});
+
+$('register').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('register').querySelector('button');
+  button.disabled = true;
+  button.textContent = 'Создаём аккаунт...';
+
+  try {
+    const result = await api('/api/register', {
+      username: $('registerUsername').value,
+      password: $('registerPassword').value
+    });
+
+    showDashboard(result.user);
+  } catch (error) {
+    showMessage(error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Зарегистрироваться';
+  }
+});
+
+$('logout').onclick = async () => {
+  try {
+    await api('/api/logout', {});
+    dashboard.classList.add('hidden');
+    authScreen.classList.remove('hidden');
+    $('login').reset();
+    $('register').reset();
+    $('registerForm').classList.add('hidden');
+    $('loginForm').classList.remove('hidden');
+    showMessage('Ты вышел из аккаунта.', true);
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+async function checkSession() {
+  try {
+    const result = await api('/api/me');
+    showDashboard(result.user);
+  } catch {
+    authScreen.classList.remove('hidden');
+    dashboard.classList.add('hidden');
+  }
+}
+
+checkSession();
 </script>
 </body>
 </html>
