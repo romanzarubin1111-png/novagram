@@ -29,8 +29,6 @@ const pool = new Pool({
 
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: '20kb' }));
-app.use(express.static(__dirname));
-
 app.set('trust proxy', 1);
 
 app.use(session({
@@ -54,6 +52,10 @@ app.use('/api', rateLimit({
   limit: 100
 }));
 
+app.use(express.static(__dirname));
+
+// DATABASE
+
 await pool.query(`
   CREATE TABLE IF NOT EXISTS users (
     id BIGSERIAL PRIMARY KEY,
@@ -62,6 +64,45 @@ await pool.query(`
     created_at TIMESTAMPTZ DEFAULT NOW()
   )
 `);
+
+await pool.query(`
+  CREATE TABLE IF NOT EXISTS conversations (
+    id BIGSERIAL PRIMARY KEY,
+    user1_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user2_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    CHECK (user1_id < user2_id),
+    UNIQUE(user1_id, user2_id)
+  )
+`);
+
+await pool.query(`
+  CREATE TABLE IF NOT EXISTS messages (
+    id BIGSERIAL PRIMARY KEY,
+    conversation_id BIGINT NOT NULL
+      REFERENCES conversations(id) ON DELETE CASCADE,
+    sender_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    content VARCHAR(2000) NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+  )
+`);
+
+await pool.query(`
+  CREATE INDEX IF NOT EXISTS messages_conversation_idx
+  ON messages(conversation_id, created_at)
+`);
+
+// AUTH HELPERS
+
+function requireAuth(req, res, next) {
+  if (!req.session.user) {
+    return res.status(401).json({ error: 'Не авторизован' });
+  }
+
+  next();
+}
+
+// REGISTER
 
 app.post('/api/register', async (req, res) => {
   try {
@@ -105,6 +146,8 @@ app.post('/api/register', async (req, res) => {
   }
 });
 
+// LOGIN
+
 app.post('/api/login', async (req, res) => {
   try {
     const username = String(req.body.username || '').trim();
@@ -138,12 +181,16 @@ app.post('/api/login', async (req, res) => {
   }
 });
 
+// LOGOUT
+
 app.post('/api/logout', (req, res) => {
   req.session.destroy(() => {
     res.clearCookie('connect.sid');
     res.json({ message: 'Вы вышли из аккаунта' });
   });
 });
+
+// CURRENT USER
 
 app.get('/api/me', (req, res) => {
   if (!req.session.user) {
@@ -152,6 +199,191 @@ app.get('/api/me', (req, res) => {
 
   res.json({ user: req.session.user });
 });
+
+// USERS LIST
+
+app.get('/api/users', requireAuth, async (req, res) => {
+  try {
+    const search = String(req.query.search || '').trim();
+
+    const result = await pool.query(
+      `SELECT id, username
+       FROM users
+       WHERE id <> $1
+       AND username ILIKE $2
+       ORDER BY username
+       LIMIT 50`,
+      [req.session.user.id, `%${search}%`]
+    );
+
+    res.json({ users: result.rows });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Не удалось загрузить пользователей' });
+  }
+});
+
+// CREATE OR OPEN PRIVATE CHAT
+
+app.post('/api/chats', requireAuth, async (req, res) => {
+  try {
+    const currentId = String(req.session.user.id);
+    const targetId = String(req.body.userId || '');
+
+    if (!/^\d+$/.test(targetId) || targetId === currentId) {
+      return res.status(400).json({ error: 'Некорректный пользователь' });
+    }
+
+    const firstId = BigInt(currentId) < BigInt(targetId)
+      ? currentId : targetId;
+
+    const secondId = BigInt(currentId) < BigInt(targetId)
+      ? targetId : currentId;
+
+    const result = await pool.query(
+      `INSERT INTO conversations (user1_id, user2_id)
+       VALUES ($1, $2)
+       ON CONFLICT (user1_id, user2_id)
+       DO UPDATE SET user1_id = EXCLUDED.user1_id
+       RETURNING id`,
+      [firstId, secondId]
+    );
+
+    res.status(201).json({ chat: result.rows[0] });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Не удалось открыть чат' });
+  }
+});
+
+// MY CHATS
+
+app.get('/api/chats', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT
+         c.id,
+         u.id AS user_id,
+         u.username,
+         m.content AS last_message,
+         m.created_at AS last_message_at
+       FROM conversations c
+       JOIN users u
+         ON u.id = CASE
+           WHEN c.user1_id = $1 THEN c.user2_id
+           ELSE c.user1_id
+         END
+       LEFT JOIN LATERAL (
+         SELECT content, created_at
+         FROM messages
+         WHERE conversation_id = c.id
+         ORDER BY created_at DESC, id DESC
+         LIMIT 1
+       ) m ON TRUE
+       WHERE c.user1_id = $1 OR c.user2_id = $1
+       ORDER BY m.created_at DESC NULLS LAST, c.created_at DESC`,
+      [req.session.user.id]
+    );
+
+    res.json({ chats: result.rows });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Не удалось загрузить чаты' });
+  }
+});
+
+// CHECK CHAT ACCESS
+
+async function getChatForUser(chatId, userId) {
+  const result = await pool.query(
+    `SELECT id FROM conversations
+     WHERE id = $1
+     AND (user1_id = $2 OR user2_id = $2)`,
+    [chatId, userId]
+  );
+
+  return result.rows[0];
+}
+
+// CHAT MESSAGES
+
+app.get('/api/chats/:id/messages', requireAuth, async (req, res) => {
+  try {
+    if (!/^\d+$/.test(req.params.id)) {
+      return res.status(400).json({ error: 'Некорректный ID чата' });
+    }
+
+    const chat = await getChatForUser(
+      req.params.id,
+      req.session.user.id
+    );
+
+    if (!chat) {
+      return res.status(404).json({ error: 'Чат не найден' });
+    }
+
+    const result = await pool.query(
+      `SELECT
+         m.id,
+         m.content,
+         m.created_at,
+         m.sender_id,
+         u.username AS sender_username
+       FROM messages m
+       JOIN users u ON u.id = m.sender_id
+       WHERE m.conversation_id = $1
+       ORDER BY m.created_at ASC, m.id ASC
+       LIMIT 100`,
+      [req.params.id]
+    );
+
+    res.json({ messages: result.rows });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Не удалось загрузить сообщения' });
+  }
+});
+
+// SEND MESSAGE
+
+app.post('/api/chats/:id/messages', requireAuth, async (req, res) => {
+  try {
+    if (!/^\d+$/.test(req.params.id)) {
+      return res.status(400).json({ error: 'Некорректный ID чата' });
+    }
+
+    const content = String(req.body.content || '').trim();
+
+    if (!content || content.length > 2000) {
+      return res.status(400).json({
+        error: 'Сообщение должно содержать от 1 до 2000 символов'
+      });
+    }
+
+    const chat = await getChatForUser(
+      req.params.id,
+      req.session.user.id
+    );
+
+    if (!chat) {
+      return res.status(404).json({ error: 'Чат не найден' });
+    }
+
+    const result = await pool.query(
+      `INSERT INTO messages (conversation_id, sender_id, content)
+       VALUES ($1, $2, $3)
+       RETURNING id, content, created_at, sender_id`,
+      [req.params.id, req.session.user.id, content]
+    );
+
+    res.status(201).json({ message: result.rows[0] });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Не удалось отправить сообщение' });
+  }
+});
+
+// HEALTH CHECK
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'NOVAGRAM online' });
