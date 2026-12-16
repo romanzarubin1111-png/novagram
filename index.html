@@ -1,0 +1,99 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090d18">
+<title>NOVAGRAM — Messenger</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ background:#090d18;color:#fff;
+ font-family:Arial,sans-serif;
+ min-height:100vh;
+ display:flex;align-items:center;
+ justify-content:center;
+}
+.container{
+ width:100%;max-width:430px;
+ padding:25px;
+}
+.logo{
+ text-align:center;
+ font-size:38px;font-weight:900;
+ letter-spacing:3px;
+ background:linear-gradient(90deg,#448cff,#a36bff);
+ -webkit-background-clip:text;
+ color:transparent;
+ margin-bottom:12px;
+}
+.subtitle{
+ text-align:center;color:#8492ac;
+ margin-bottom:35px;font-size:14px;
+}
+.card{
+ background:#131b2b;
+ border:1px solid #26334b;
+ border-radius:22px;
+ padding:27px;
+ box-shadow:0 20px 70px #0005;
+}
+h2{text-align:center;margin-bottom:25px}
+input{
+ width:100%;padding:15px;
+ background:#0b1220;
+ border:1px solid #293650;
+ border-radius:12px;
+ color:white;font-size:14px;
+ margin-bottom:13px;
+ outline:none;
+}
+input:focus{border-color:#548dff}
+button{
+ width:100%;padding:15px;
+ border:0;border-radius:12px;
+ color:white;font-weight:bold;
+ background:linear-gradient(110deg,#377bfa,#8557e8);
+ cursor:pointer;
+ font-size:15px;
+}
+button:hover{filter:brightness(1.12)}
+.note{
+ text-align:center;color:#73829c;
+ font-size:12px;margin-top:22px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+ <div class="logo">NOVAGRAM</div>
+ <div class="subtitle">Твой мир. Твоё общение.</div>
+
+ <div class="card">
+  <h2>Добро пожаловать</h2>
+  <input id="login" placeholder="Твой логин">
+  <input id="password" type="password" placeholder="Пароль">
+  <button onclick="enter()">Продолжить</button>
+  <div class="note" id="status">
+   Скоро здесь появится твой аккаунт
+  </div>
+ </div>
+</div>
+
+<script>
+function enter(){
+ const login=document.getElementById('login').value.trim();
+ const password=document.getElementById('password').value;
+ const status=document.getElementById('status');
+
+ if(!login||!password){
+  status.textContent='Заполни оба поля';
+  return;
+ }
+
+ status.textContent='Интерфейс готов! Регистрация появится на следующем этапе.';
+}
+</script>
+</body>
+</html>
