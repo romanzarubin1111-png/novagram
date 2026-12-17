@@ -141,7 +141,38 @@ await pool.query(`
   )
 `);
 
-// INITIAL OWNER
+// INITIAL OWNER// USER BLOCKS
+await pool.query(`
+  CREATE TABLE IF NOT EXISTS user_blocks (
+    id BIGSERIAL PRIMARY KEY,
+    blocker_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    blocked_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    CHECK (blocker_id <> blocked_id),
+    UNIQUE (blocker_id, blocked_id)
+  )
+`);
+
+// USER REPORTS
+await pool.query(`
+  CREATE TABLE IF NOT EXISTS reports (
+    id BIGSERIAL PRIMARY KEY,
+    reporter_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    target_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    message_id BIGINT REFERENCES messages(id) ON DELETE SET NULL,
+    reason VARCHAR(80) NOT NULL,
+    details VARCHAR(1000) NOT NULL DEFAULT '',
+    status VARCHAR(20) NOT NULL DEFAULT 'pending',
+    reviewed_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    reviewed_at TIMESTAMPTZ
+  )
+`);
+
+await pool.query(`
+  CREATE INDEX IF NOT EXISTS reports_status_idx
+  ON reports(status, created_at DESC)
+`);
 // If there is no owner, the oldest account becomes owner.
 
 await pool.query(`
