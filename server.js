@@ -30,6 +30,7 @@ const pool = new Pool({
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: '20kb' }));
 app.set('trust proxy', 1);
+
 app.use('/api', rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 100
@@ -78,6 +79,18 @@ await pool.query(`
 `);
 
 await pool.query(`
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_until TIMESTAMPTZ
+`);
+
+await pool.query(`
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS ban_reason VARCHAR(300)
+`);
+
+await pool.query(`
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_by BIGINT REFERENCES users(id) ON DELETE SET NULL
+`);
+
+await pool.query(`
   UPDATE users SET display_name = username
   WHERE display_name IS NULL
 `);
@@ -110,6 +123,7 @@ await pool.query(`
 await pool.query(`
   ALTER TABLE messages ADD COLUMN IF NOT EXISTS read_at TIMESTAMPTZ
 `);
+
 await pool.query(`
   ALTER TABLE messages ADD COLUMN IF NOT EXISTS edited_at TIMESTAMPTZ
 `);
@@ -117,6 +131,7 @@ await pool.query(`
 await pool.query(`
   ALTER TABLE messages ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ
 `);
+
 await pool.query(`
   CREATE INDEX IF NOT EXISTS messages_conversation_idx
   ON messages(conversation_id, created_at)
@@ -185,33 +200,90 @@ await pool.query(`
   )
 `);
 
+// BAN HELPERS
+
+function isCurrentlyBanned(user) {
+  if (!user.ban_reason) return false;
+
+  return !user.banned_until ||
+    new Date(user.banned_until).getTime() > Date.now();
+}
+
+async function getBanInfo(userId) {
+  const result = await pool.query(
+    `SELECT ban_reason, banned_until
+     FROM users WHERE id = $1`,
+    [userId]
+  );
+
+  return result.rows[0];
+}
+
 // AUTH HELPERS
 
-function requireAuth(req, res, next) {
-  if (!req.session.user) {
-    return res.status(401).json({ error: 'Не авторизован' });
+async function requireAuth(req, res, next) {
+  try {
+    if (!req.session.user) {
+      return res.status(401).json({ error: 'Не авторизован' });
+    }
+
+    const result = await pool.query(
+      `SELECT id, username, display_name, bio, role, is_verified,
+              ban_reason, banned_until
+       FROM users WHERE id = $1`,
+      [req.session.user.id]
+    );
+
+    const user = result.rows[0];
+
+    if (!user) {
+      req.session.destroy(() => {});
+      return res.status(401).json({ error: 'Аккаунт не найден' });
+    }
+
+    if (isCurrentlyBanned(user)) {
+      req.session.destroy(() => {});
+      res.clearCookie('connect.sid');
+
+      return res.status(403).json({
+        error: 'Аккаунт заблокирован',
+        reason: user.ban_reason,
+        bannedUntil: user.banned_until
+      });
+    }
+
+    req.session.user = {
+      id: user.id,
+      username: user.username,
+      display_name: user.display_name,
+      bio: user.bio,
+      role: user.role,
+      is_verified: user.is_verified
+    };
+
+    next();
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Ошибка проверки аккаунта' });
   }
-  next();
 }
 
-function requireOwner(req, res, next) {
-  if (!req.session.user) {
-    return res.status(401).json({ error: 'Не авторизован' });
-  }
-  if (req.session.user.role !== 'owner') {
-    return res.status(403).json({ error: 'Доступ только владельцу' });
-  }
-  next();
+async function requireOwner(req, res, next) {
+  await requireAuth(req, res, () => {
+    if (req.session.user.role !== 'owner') {
+      return res.status(403).json({ error: 'Доступ только владельцу' });
+    }
+    next();
+  });
 }
 
-function requireStaff(req, res, next) {
-  if (!req.session.user) {
-    return res.status(401).json({ error: 'Не авторизован' });
-  }
-  if (!['owner', 'admin'].includes(req.session.user.role)) {
-    return res.status(403).json({ error: 'Недостаточно прав' });
-  }
-  next();
+async function requireStaff(req, res, next) {
+  await requireAuth(req, res, () => {
+    if (!['owner', 'admin'].includes(req.session.user.role)) {
+      return res.status(403).json({ error: 'Недостаточно прав' });
+    }
+    next();
+  });
 }
 
 async function refreshSessionUser(req) {
@@ -305,7 +377,7 @@ app.post('/api/login', async (req, res) => {
 
     const result = await pool.query(
       `SELECT id, username, display_name, bio, role,
-              is_verified, password_hash
+              is_verified, password_hash, ban_reason, banned_until
        FROM users WHERE username = $1`,
       [username]
     );
@@ -314,6 +386,14 @@ app.post('/api/login', async (req, res) => {
 
     if (!user || !(await bcrypt.compare(password, user.password_hash))) {
       return res.status(401).json({ error: 'Неверный логин или пароль' });
+    }
+
+    if (isCurrentlyBanned(user)) {
+      return res.status(403).json({
+        error: 'Аккаунт заблокирован',
+        reason: user.ban_reason,
+        bannedUntil: user.banned_until
+      });
     }
 
     req.session.user = {
@@ -528,6 +608,153 @@ app.put('/api/staff/:id/verification', requireOwner, async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Не удалось изменить верификацию' });
+  }
+});
+
+// BAN USER
+
+app.post('/api/staff/:id/ban', requireStaff, async (req, res) => {
+  try {
+    const targetId = req.params.id;
+    const duration = String(req.body.duration || '');
+    const reason = String(req.body.reason || '').trim();
+
+    const durations = {
+      '1h': 60 * 60 * 1000,
+      '6h': 6 * 60 * 60 * 1000,
+      '1d': 24 * 60 * 60 * 1000,
+      '3d': 3 * 24 * 60 * 60 * 1000,
+      '7d': 7 * 24 * 60 * 60 * 1000,
+      '30d': 30 * 24 * 60 * 60 * 1000,
+      permanent: null
+    };
+
+    if (!/^\d+$/.test(targetId)) {
+      return res.status(400).json({ error: 'Некорректный ID' });
+    }
+
+    if (!Object.hasOwn(durations, duration)) {
+      return res.status(400).json({ error: 'Некорректный срок бана' });
+    }
+
+    if (!reason || reason.length > 300) {
+      return res.status(400).json({
+        error: 'Укажи причину от 1 до 300 символов'
+      });
+    }
+
+    const actor = await refreshSessionUser(req);
+
+    const targetResult = await pool.query(
+      `SELECT id, role FROM users WHERE id = $1`,
+      [targetId]
+    );
+
+    const target = targetResult.rows[0];
+
+    if (!target) {
+      return res.status(404).json({ error: 'Пользователь не найден' });
+    }
+
+    if (target.role === 'owner') {
+      return res.status(403).json({
+        error: 'Нельзя заблокировать владельца'
+      });
+    }
+
+    if (actor.role === 'admin' && target.role === 'admin') {
+      return res.status(403).json({
+        error: 'Администратор не может блокировать другого администратора'
+      });
+    }
+
+    const bannedUntil = durations[duration] === null
+      ? null
+      : new Date(Date.now() + durations[duration]);
+
+    await pool.query(
+      `UPDATE users
+       SET ban_reason = $1, banned_until = $2, banned_by = $3
+       WHERE id = $4`,
+      [reason, bannedUntil, actor.id, targetId]
+    );
+
+    await writeAdminLog(actor.id, targetId, 'user_banned', {
+      duration,
+      reason,
+      bannedUntil
+    });
+
+    res.json({
+      message: 'Аккаунт заблокирован',
+      bannedUntil,
+      reason
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Не удалось заблокировать аккаунт' });
+  }
+});
+
+// UNBAN USER
+
+app.delete('/api/staff/:id/ban', requireStaff, async (req, res) => {
+  try {
+    const targetId = req.params.id;
+
+    if (!/^\d+$/.test(targetId)) {
+      return res.status(400).json({ error: 'Некорректный ID' });
+    }
+
+    const actor = await refreshSessionUser(req);
+
+    const result = await pool.query(
+      `UPDATE users
+       SET ban_reason = NULL,
+           banned_until = NULL,
+           banned_by = NULL
+       WHERE id = $1
+       RETURNING id`,
+      [targetId]
+    );
+
+    if (!result.rows[0]) {
+      return res.status(404).json({ error: 'Пользователь не найден' });
+    }
+
+    await writeAdminLog(actor.id, targetId, 'user_unbanned');
+
+    res.json({ message: 'Аккаунт разблокирован' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Не удалось разблокировать аккаунт' });
+  }
+});
+
+// BAN STATUS
+
+app.get('/api/staff/:id/ban', requireStaff, async (req, res) => {
+  try {
+    if (!/^\d+$/.test(req.params.id)) {
+      return res.status(400).json({ error: 'Некорректный ID' });
+    }
+
+    const result = await pool.query(
+      `SELECT id, username, ban_reason, banned_until,
+              (ban_reason IS NOT NULL AND
+               (banned_until IS NULL OR banned_until > NOW())) AS is_banned
+       FROM users WHERE id = $1`,
+      [req.params.id]
+    );
+
+    if (!result.rows[0]) {
+      return res.status(404).json({ error: 'Пользователь не найден' });
+    }
+
+    res.json({ ban: result.rows[0] });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Не удалось получить статус бана' });
   }
 });
 
@@ -791,7 +1018,9 @@ app.post('/api/chats', requireAuth, async (req, res) => {
     }
 
     if (await isBlocked(currentId, targetId)) {
-      return res.status(403).json({ error: 'Нельзя открыть чат: один из пользователей заблокировал другого' });
+      return res.status(403).json({
+        error: 'Нельзя открыть чат: один из пользователей заблокировал другого'
+      });
     }
 
     const firstId = BigInt(currentId) < BigInt(targetId) ? currentId : targetId;
@@ -876,7 +1105,7 @@ app.get('/api/chats/:id/messages', requireAuth, async (req, res) => {
 
     const result = await pool.query(
       `SELECT m.id, m.content, m.created_at, m.sender_id,
-              m.delivered_at, m.read_at,
+              m.delivered_at, m.read_at, m.edited_at, m.deleted_at,
               u.username AS sender_username,
               u.display_name AS sender_display_name
        FROM messages m
@@ -954,6 +1183,100 @@ app.post('/api/chats/:id/messages', requireAuth, async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Не удалось отправить сообщение' });
+  }
+});
+
+// EDIT MESSAGE
+
+app.put('/api/chats/:chatId/messages/:messageId', requireAuth, async (req, res) => {
+  try {
+    const { chatId, messageId } = req.params;
+
+    if (!/^\d+$/.test(chatId) || !/^\d+$/.test(messageId)) {
+      return res.status(400).json({ error: 'Некорректный ID' });
+    }
+
+    const content = String(req.body.content || '').trim();
+
+    if (!content || content.length > 2000) {
+      return res.status(400).json({
+        error: 'Сообщение должно содержать от 1 до 2000 символов'
+      });
+    }
+
+    const chat = await getChatForUser(chatId, req.session.user.id);
+    if (!chat) {
+      return res.status(404).json({ error: 'Чат не найден' });
+    }
+
+    const otherId = String(
+      String(chat.user1_id) === String(req.session.user.id)
+        ? chat.user2_id : chat.user1_id
+    );
+
+    if (await isBlocked(req.session.user.id, otherId)) {
+      return res.status(403).json({ error: 'Чат недоступен' });
+    }
+
+    const result = await pool.query(
+      `UPDATE messages
+       SET content = $1, edited_at = NOW()
+       WHERE id = $2 AND conversation_id = $3
+         AND sender_id = $4 AND deleted_at IS NULL
+       RETURNING id, content, created_at, edited_at, sender_id`,
+      [content, messageId, chatId, req.session.user.id]
+    );
+
+    if (!result.rows[0]) {
+      return res.status(404).json({
+        error: 'Сообщение не найдено или вы не можете его редактировать'
+      });
+    }
+
+    res.json({
+      message: 'Сообщение изменено',
+      updatedMessage: result.rows[0]
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Не удалось изменить сообщение' });
+  }
+});
+
+// DELETE MESSAGE
+
+app.delete('/api/chats/:chatId/messages/:messageId', requireAuth, async (req, res) => {
+  try {
+    const { chatId, messageId } = req.params;
+
+    if (!/^\d+$/.test(chatId) || !/^\d+$/.test(messageId)) {
+      return res.status(400).json({ error: 'Некорректный ID' });
+    }
+
+    const chat = await getChatForUser(chatId, req.session.user.id);
+    if (!chat) {
+      return res.status(404).json({ error: 'Чат не найден' });
+    }
+
+    const result = await pool.query(
+      `UPDATE messages
+       SET deleted_at = NOW()
+       WHERE id = $1 AND conversation_id = $2
+         AND sender_id = $3 AND deleted_at IS NULL
+       RETURNING id`,
+      [messageId, chatId, req.session.user.id]
+    );
+
+    if (!result.rows[0]) {
+      return res.status(404).json({
+        error: 'Сообщение не найдено или уже удалено'
+      });
+    }
+
+    res.json({ message: 'Сообщение удалено' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Не удалось удалить сообщение' });
   }
 });
 
