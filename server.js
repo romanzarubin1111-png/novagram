@@ -137,7 +137,23 @@ await pool.query(`
   CREATE INDEX IF NOT EXISTS messages_conversation_idx
   ON messages(conversation_id, created_at)
 `);
+await pool.query(`
+  CREATE TABLE IF NOT EXISTS message_hidden (
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    message_id BIGINT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    PRIMARY KEY (user_id, message_id)
+  )
+`);
 
+await pool.query(`
+  CREATE TABLE IF NOT EXISTS chat_hidden (
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    conversation_id BIGINT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    PRIMARY KEY (user_id, conversation_id)
+  )
+`);
 // TEAM CHAT DATABASE
 
 await pool.query(`
