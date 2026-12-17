@@ -110,7 +110,13 @@ await pool.query(`
 await pool.query(`
   ALTER TABLE messages ADD COLUMN IF NOT EXISTS read_at TIMESTAMPTZ
 `);
+await pool.query(`
+  ALTER TABLE messages ADD COLUMN IF NOT EXISTS edited_at TIMESTAMPTZ
+`);
 
+await pool.query(`
+  ALTER TABLE messages ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ
+`);
 await pool.query(`
   CREATE INDEX IF NOT EXISTS messages_conversation_idx
   ON messages(conversation_id, created_at)
