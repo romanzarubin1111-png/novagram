@@ -1419,24 +1419,55 @@ app.put('/api/messages/:id', requireAuth, async (req, res) => {
 app.delete('/api/messages/:id', requireAuth, async (req, res) => {
   try {
     const id = Number(req.params.id);
+    const userId = req.session.user.id;
+    const scope = req.body.scope || 'everyone';
 
     if (!Number.isSafeInteger(id) || id <= 0) {
       return res.status(400).json({ error: 'Некорректный ID сообщения' });
     }
 
+    if (!['me', 'everyone'].includes(scope)) {
+      return res.status(400).json({ error: 'Некорректный режим удаления' });
+    }
+
+    if (scope === 'me') {
+      const result = await pool.query(
+        `INSERT INTO message_hidden (user_id, message_id)
+         SELECT $1, id
+         FROM messages
+         WHERE id = $2
+         AND conversation_id IN (
+           SELECT id FROM conversations
+           WHERE user1_id = $1 OR user2_id = $1
+         )
+         ON CONFLICT DO NOTHING
+         RETURNING message_id`,
+        [userId, id]
+      );
+
+      if (!result.rows[0]) {
+        return res.status(404).json({ error: 'Сообщение не найдено' });
+      }
+
+      return res.json({ success: true, scope: 'me' });
+    }
+
     const result = await pool.query(
       `UPDATE messages
-       SET content = 'Сообщение удалено', deleted_at = NOW()
-       WHERE id = $1 AND sender_id = $2
+       SET content = 'Сообщение удалено',
+           deleted_at = NOW()
+       WHERE id = $1
+       AND sender_id = $2
+       AND deleted_at IS NULL
        RETURNING id`,
-      [id, req.session.user.id]
+      [id, userId]
     );
 
     if (!result.rows[0]) {
-      return res.status(404).json({ error: 'Сообщение не найдено' });
+      return res.status(404).json({ error: 'Сообщение не найдено или уже удалено' });
     }
 
-    res.json({ success: true });
+    res.json({ success: true, scope: 'everyone' });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Ошибка удаления сообщения' });
