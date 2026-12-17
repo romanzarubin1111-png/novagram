@@ -9,59 +9,31 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 
-:root {
-  --bg:#080b16;
-  --panel:#101626;
-  --panel2:#151e31;
-  --line:#222e45;
-  --text:#edf3ff;
-  --muted:#8795ad;
-  --blue:#398bff;
-  --blue2:#1765d1;
-  --green:#37c995;
-  --red:#ff647c;
+:root{
+  --bg:#080b16;--panel:#101626;--panel2:#151e31;--line:#222e45;
+  --text:#edf3ff;--muted:#8795ad;--blue:#398bff;--blue2:#1765d1;
+  --green:#37c995;--red:#ff647c;
 }
 *{box-sizing:border-box}
-body{
-  margin:0;background:var(--bg);color:var(--text);
-  font-family:Manrope,Arial,sans-serif;min-height:100vh;
-}
-button,input,textarea{font:inherit}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Manrope,Arial,sans-serif;min-height:100vh}
+button,input,textarea,select{font:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
 .muted{color:var(--muted)}
 .small{font-size:12px}
 .verified{color:#3994ff;font-weight:900;margin-left:4px}
-.badge{
-  display:inline-flex;align-items:center;gap:5px;
-  padding:4px 8px;border-radius:20px;
-  background:#1b3558;color:#75b5ff;font-size:10px;font-weight:800;
-}
-.auth{
-  min-height:100vh;display:grid;place-items:center;padding:20px;
-  background:radial-gradient(circle at 50% 20%,#142c51 0,transparent 40%),var(--bg);
-}
-.auth-card{
-  width:min(420px,100%);background:var(--panel);
-  border:1px solid var(--line);border-radius:24px;padding:30px;
-  box-shadow:0 25px 90px #0007;
-}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:20px;background:#1b3558;color:#75b5ff;font-size:10px;font-weight:800}
+.auth{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 20%,#142c51 0,transparent 40%),var(--bg)}
+.auth-card{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:30px;box-shadow:0 25px 90px #0007}
 .logo{font-size:25px;font-weight:900;letter-spacing:2px}
 .logo span{color:var(--blue)}
 .auth-card h2{margin:24px 0 6px;font-size:24px}
 .field{display:flex;flex-direction:column;gap:7px;margin:15px 0}
 .field label{font-size:12px;color:var(--muted);font-weight:700}
-.field input,.field textarea,.search{
-  width:100%;border:1px solid var(--line);outline:none;
-  background:#0b1120;color:var(--text);border-radius:12px;padding:13px;
-}
+.field input,.field textarea,.search{width:100%;border:1px solid var(--line);outline:none;background:#0b1120;color:var(--text);border-radius:12px;padding:13px}
 .field input:focus,.field textarea:focus,.search:focus{border-color:var(--blue)}
 .field textarea{resize:vertical;min-height:85px}
-.btn{
-  border:0;border-radius:11px;padding:12px 16px;
-  background:var(--blue);color:white;font-weight:800;
-  transition:.2s;
-}
+.btn{border:0;border-radius:11px;padding:12px 16px;background:var(--blue);color:white;font-weight:800;transition:.2s}
 .btn:hover{background:var(--blue2)}
 .btn.secondary{background:var(--panel2);border:1px solid var(--line)}
 .btn.danger{background:#572536;color:#ff9bad}
@@ -71,27 +43,12 @@ button{cursor:pointer}
 .linkbtn{background:none;border:0;color:#6daeff;font-weight:700;padding:10px}
 .auth-error{color:#ff8294;font-size:13px;min-height:18px;margin-top:8px}
 .app{height:100vh;display:grid;grid-template-columns:330px 1fr;overflow:hidden}
-.sidebar{
-  background:var(--panel);border-right:1px solid var(--line);
-  display:flex;flex-direction:column;min-width:0;
-}
+.sidebar{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
 .side-head{padding:20px;border-bottom:1px solid var(--line)}
 .brand-row{display:flex;justify-content:space-between;align-items:center}
-.icon-btn{
-  border:1px solid var(--line);background:var(--panel2);
-  color:var(--text);border-radius:10px;padding:9px 11px;
-}
-.me-card{
-  margin-top:18px;padding:12px;background:#0b1221;
-  border:1px solid var(--line);border-radius:14px;
-  display:flex;align-items:center;gap:11px;
-}
-.avatar{
-  width:43px;height:43px;border-radius:50%;
-  display:grid;place-items:center;flex-shrink:0;
-  background:linear-gradient(135deg,#2879eb,#704ce5);
-  font-weight:900;font-size:17px;color:white;
-}
+.icon-btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:9px 11px}
+.me-card{margin-top:18px;padding:12px;background:#0b1221;border:1px solid var(--line);border-radius:14px;display:flex;align-items:center;gap:11px}
+.avatar{width:43px;height:43px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;background:linear-gradient(135deg,#2879eb,#704ce5);font-weight:900;font-size:17px;color:white}
 .avatar.big{width:72px;height:72px;font-size:26px}
 .me-info{min-width:0;flex:1}
 .me-info strong{display:block;overflow:hidden;text-overflow:ellipsis}
@@ -100,77 +57,42 @@ button{cursor:pointer}
 .side-actions button{font-size:11px;padding:8px 10px}
 .search-wrap{padding:13px 15px}
 .chat-list{overflow:auto;flex:1}
-.chat-item{
-  width:100%;border:0;border-bottom:1px solid #1c2639;
-  background:transparent;color:var(--text);padding:14px 16px;
-  display:flex;align-items:center;gap:11px;text-align:left;
-}
+.chat-item{width:100%;border:0;border-bottom:1px solid #1c2639;background:transparent;color:var(--text);padding:14px 16px;display:flex;align-items:center;gap:11px;text-align:left}
 .chat-item:hover,.chat-item.active{background:#19243a}
 .chat-preview{min-width:0;flex:1}
 .chat-preview strong{font-size:13px}
-.chat-preview p{
-  margin:4px 0 0;color:var(--muted);font-size:11px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
+.chat-preview p{margin:4px 0 0;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .empty{padding:25px;text-align:center;color:var(--muted);font-size:13px}
 .main{min-width:0;display:flex;flex-direction:column;background:#0b1020}
-.welcome{
-  height:100%;display:grid;place-items:center;text-align:center;padding:30px;
-}
+.welcome{height:100%;display:grid;place-items:center;text-align:center;padding:30px}
 .welcome h1{font-size:34px;letter-spacing:3px;margin:0}
 .welcome h1 span{color:var(--blue)}
 .welcome p{color:var(--muted)}
 .chat-view{display:flex;flex-direction:column;height:100%;min-height:0}
-.chat-head{
-  padding:15px 20px;border-bottom:1px solid var(--line);
-  display:flex;align-items:center;gap:12px;background:var(--panel);
-}
+.chat-head{padding:15px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;background:var(--panel)}
 .chat-head-info{flex:1;min-width:0}
 .chat-head-info strong{display:block}
 .chat-head-info small{color:var(--muted)}
-.messages{
-  flex:1;overflow:auto;padding:22px;
-  display:flex;flex-direction:column;gap:10px;
-}
-.message{
-  max-width:min(75%,520px);padding:11px 14px;
-  border-radius:15px;background:#19243a;align-self:flex-start;
-  overflow-wrap:anywhere;
-}
-.message.mine{
-  align-self:flex-end;background:#174d91;border-bottom-right-radius:4px;
-}
+.messages{flex:1;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:10px}
+.message{max-width:min(75%,520px);padding:11px 14px;border-radius:15px;background:#19243a;align-self:flex-start;overflow-wrap:anywhere}
+.message.mine{align-self:flex-end;background:#174d91;border-bottom-right-radius:4px}
 .message:not(.mine){border-bottom-left-radius:4px}
 .message-text{font-size:13px;line-height:1.55;white-space:pre-wrap}
-.message-meta{
-  display:flex;justify-content:flex-end;gap:7px;
-  color:#b5c5dc;font-size:10px;margin-top:5px;
-}
+.message-meta{display:flex;justify-content:flex-end;gap:7px;color:#b5c5dc;font-size:10px;margin-top:5px}
 .ticks{font-weight:900;letter-spacing:-2px}
 .ticks.read{color:#65c0ff}
-.composer{
-  padding:13px 16px;border-top:1px solid var(--line);
-  display:flex;gap:9px;background:var(--panel);
-}
-.composer input{
-  flex:1;min-width:0;background:#0b1120;border:1px solid var(--line);
-  color:var(--text);border-radius:12px;padding:13px;outline:none;
-}
+.message-report{display:block;margin-top:7px;background:transparent;border:0;color:#a8caff;font-size:10px;padding:2px 0}
+.composer{padding:13px 16px;border-top:1px solid var(--line);display:flex;gap:9px;background:var(--panel)}
+.composer input{flex:1;min-width:0;background:#0b1120;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:13px;outline:none}
 .composer input:focus{border-color:var(--blue)}
 .content-page{height:100%;overflow:auto;padding:25px}
 .page-title{font-size:24px;margin:0 0 6px}
 .page-sub{font-size:13px;color:var(--muted);margin:0 0 22px}
-.card{
-  background:var(--panel);border:1px solid var(--line);
-  border-radius:16px;padding:17px;margin-bottom:13px;
-}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px;margin-bottom:13px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .stat strong{display:block;font-size:26px;margin-top:8px}
 .stat span{font-size:11px;color:var(--muted)}
-.user-row{
-  display:flex;align-items:center;gap:12px;padding:12px 0;
-  border-bottom:1px solid var(--line);
-}
+.user-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .user-row:last-child{border:0}
 .user-row-info{flex:1;min-width:0}
 .user-row-info strong{display:block;font-size:13px}
@@ -181,17 +103,14 @@ button{cursor:pointer}
 .profile-top h2{margin:0 0 5px}
 .profile-bio{white-space:pre-wrap;color:#c1cce0;font-size:13px}
 .team-role{font-size:10px;font-weight:800;color:#82baff}
-.notice{
-  border:1px solid #28466d;background:#11223b;color:#a8d0ff;
-  border-radius:12px;padding:12px;font-size:12px;margin:12px 0;
-}
+.notice{border:1px solid #28466d;background:#11223b;color:#a8d0ff;border-radius:12px;padding:12px;font-size:12px;margin:12px 0}
 .mobile-back{display:none}
-.toast{
-  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
-  background:#1c2b43;border:1px solid #344966;color:white;
-  padding:12px 18px;border-radius:12px;z-index:20;
-  box-shadow:0 10px 40px #0008;font-size:13px;
-}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1c2b43;border:1px solid #344966;color:white;padding:12px 18px;border-radius:12px;z-index:20;box-shadow:0 10px 40px #0008;font-size:13px;max-width:90%;text-align:center}
+.report-item{border-bottom:1px solid var(--line);padding:13px 0}
+.report-item:last-child{border:0}
+.report-details{font-size:12px;color:#c1cce0;white-space:pre-wrap;margin:8px 0}
+.status{font-size:10px;padding:4px 8px;border-radius:20px;background:#26344b;color:#c4d5ef}
+.status.pending{background:#493b20;color:#ffd98b}
 @media(max-width:720px){
   .app{grid-template-columns:1fr}
   .sidebar{height:100vh}
@@ -203,6 +122,7 @@ button{cursor:pointer}
   .content-page{padding:17px}
   .message{max-width:88%}
   .chat-head{padding:12px}
+  .row-actions{max-width:100%}
 }
 </style>
 </head>
@@ -214,14 +134,8 @@ button{cursor:pointer}
     <h2 id="authTitle">Добро пожаловать</h2>
     <p class="muted small" id="authSubtitle">Войдите в свой аккаунт NOVAGRAM</p>
     <form id="authForm">
-      <div class="field">
-        <label>ЛОГИН</label>
-        <input id="authUsername" autocomplete="username" minlength="3" maxlength="24" required>
-      </div>
-      <div class="field">
-        <label>ПАРОЛЬ</label>
-        <input id="authPassword" type="password" autocomplete="current-password" minlength="8" required>
-      </div>
+      <div class="field"><label>ЛОГИН</label><input id="authUsername" autocomplete="username" minlength="3" maxlength="24" required></div>
+      <div class="field"><label>ПАРОЛЬ</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required></div>
       <button class="btn full" id="authSubmit">Войти</button>
     </form>
     <div class="auth-error" id="authError"></div>
@@ -238,25 +152,19 @@ button{cursor:pointer}
       </div>
       <div class="me-card">
         <div class="avatar" id="myAvatar">N</div>
-        <div class="me-info">
-          <strong id="myName">Пользователь</strong>
-          <small id="myUsername">@user</small>
-        </div>
+        <div class="me-info"><strong id="myName">Пользователь</strong><small id="myUsername">@user</small></div>
         <button class="icon-btn" id="myProfileBtn">⚙</button>
       </div>
       <div class="side-actions">
         <button class="btn secondary" id="teamBtn">Команда</button>
         <button class="btn secondary hidden" id="adminBtn">Админка</button>
         <button class="btn secondary hidden" id="helperBtn">Помощник</button>
+        <button class="btn secondary" id="blockedBtn">Блокировки</button>
         <button class="btn secondary" id="newChatBtn">+ Новый чат</button>
       </div>
     </div>
-    <div class="search-wrap">
-      <input class="search" id="chatSearch" placeholder="Поиск по чатам...">
-    </div>
-    <div class="chat-list" id="chatList">
-      <div class="empty">Загрузка чатов...</div>
-    </div>
+    <div class="search-wrap"><input class="search" id="chatSearch" placeholder="Поиск по чатам..."></div>
+    <div class="chat-list" id="chatList"><div class="empty">Загрузка чатов...</div></div>
     <div style="padding:12px 15px;border-top:1px solid var(--line)">
       <button class="btn secondary full" id="logoutBtn">Выйти из аккаунта</button>
     </div>
@@ -270,15 +178,11 @@ button{cursor:pointer}
         <button class="btn" id="welcomeNewChat">Начать общение</button>
       </div>
     </div>
-
     <section class="chat-view hidden" id="chatView">
       <header class="chat-head">
         <button class="icon-btn mobile-back" id="backBtn">←</button>
         <div class="avatar" id="chatAvatar">?</div>
-        <div class="chat-head-info">
-          <strong id="chatName">Пользователь</strong>
-          <small id="chatUsername">@user</small>
-        </div>
+        <div class="chat-head-info"><strong id="chatName">Пользователь</strong><small id="chatUsername">@user</small></div>
         <button class="btn secondary" id="openChatProfile">Профиль</button>
       </header>
       <div class="messages" id="messages"></div>
@@ -287,7 +191,6 @@ button{cursor:pointer}
         <button class="btn">Отправить</button>
       </form>
     </section>
-
     <section class="content-page hidden" id="page"></section>
   </main>
 </div>
@@ -296,693 +199,525 @@ button{cursor:pointer}
 
 <script>
 const $ = id => document.getElementById(id);
-let me = null;
-let isRegister = false;
-let chats = [];
-let currentChat = null;
-let currentMessages = [];
-let messageTimer = null;
-let chatTimer = null;
-let pageMode = 'chat';
-let toastTimer = null;
+let me=null,isRegister=false,chats=[],currentChat=null,currentMessages=[];
+let messageTimer=null,chatTimer=null,toastTimer=null;
 
-async function api(url, options = {}) {
-  const response = await fetch('/api' + url, {
-    credentials: 'same-origin',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {})
-    },
+async function api(url,options={}){
+  const response=await fetch('/api'+url,{
+    credentials:'same-origin',
+    headers:{'Content-Type':'application/json',...(options.headers||{})},
     ...options
   });
-
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new Error(data.error || 'Ошибка запроса');
-  }
-
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Ошибка запроса');
   return data;
 }
-
-function toast(message) {
-  $('toast').textContent = message;
+function toast(message){
+  $('toast').textContent=message;
   $('toast').classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $('toast').classList.add('hidden'), 2800);
+  toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),3000);
 }
-
-function escapeHTML(value) {
-  return String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-  })[char]);
+function escapeHTML(value){
+  return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 }
-
-function verifiedMark(user) {
-  return user && user.is_verified
-    ? '<span class="verified" title="Подтверждённый аккаунт">✓</span>'
-    : '';
+function verifiedMark(user){
+  return user&&user.is_verified?'<span class="verified" title="Подтверждённый аккаунт">✓</span>':'';
 }
-
-function roleName(role) {
-  return ({
-    owner:'Владелец',
-    admin:'Администратор',
-    helper:'Помощник',
-    user:'Пользователь'
-  })[role] || 'Пользователь';
+function roleName(role){
+  return ({owner:'Владелец',admin:'Администратор',helper:'Помощник',user:'Пользователь'})[role]||'Пользователь';
 }
-
-function roleBadge(role) {
-  return `<span class="badge">${escapeHTML(roleName(role))}</span>`;
+function roleBadge(role){return `<span class="badge">${escapeHTML(roleName(role))}</span>`}
+function canManage(){return me&&['owner','admin'].includes(me.role)}
+function showAuth(){$('auth').classList.remove('hidden');$('app').classList.add('hidden')}
+function showApp(){
+  $('auth').classList.add('hidden');$('app').classList.remove('hidden');
+  $('myName').textContent=me.display_name||me.username;
+  $('myUsername').textContent='@'+me.username;
+  $('myAvatar').textContent=(me.display_name||me.username||'N')[0].toUpperCase();
+  $('adminBtn').classList.toggle('hidden',!canManage());
+  $('helperBtn').classList.toggle('hidden',!me||!['owner','admin','helper'].includes(me.role));
+  loadChats();startPolling();
 }
-
-function canManage() {
-  return me && ['owner','admin'].includes(me.role);
+async function init(){
+  try{const data=await api('/me');me=data.user;showApp()}catch{showAuth()}
 }
-
-function showAuth() {
-  $('auth').classList.remove('hidden');
-  $('app').classList.add('hidden');
-}
-
-function showApp() {
-  $('auth').classList.add('hidden');
-  $('app').classList.remove('hidden');
-  $('myName').textContent = me.display_name || me.username;
-  $('myUsername').textContent = '@' + me.username;
-  $('myAvatar').textContent = (me.display_name || me.username || 'N')[0].toUpperCase();
-  $('adminBtn').classList.toggle('hidden', !canManage());
-  $('helperBtn').classList.toggle('hidden', !me || !['owner','admin','helper'].includes(me.role));
-  loadChats();
-  startPolling();
-}
-
-async function init() {
-  try {
-    const data = await api('/me');
-    me = data.user;
-    showApp();
-  } catch {
-    showAuth();
-  }
-}
-
-$('authSwitch').addEventListener('click', () => {
-  isRegister = !isRegister;
-  $('authTitle').textContent = isRegister ? 'Создать аккаунт' : 'Добро пожаловать';
-  $('authSubtitle').textContent = isRegister
-    ? 'Присоединяйтесь к NOVAGRAM'
-    : 'Войдите в свой аккаунт NOVAGRAM';
-  $('authSubmit').textContent = isRegister ? 'Зарегистрироваться' : 'Войти';
-  $('authSwitch').textContent = isRegister
-    ? 'Уже есть аккаунт? Войти'
-    : 'Нет аккаунта? Зарегистрироваться';
-  $('authPassword').value = '';
-  $('authError').textContent = '';
+$('authSwitch').addEventListener('click',()=>{
+  isRegister=!isRegister;
+  $('authTitle').textContent=isRegister?'Создать аккаунт':'Добро пожаловать';
+  $('authSubtitle').textContent=isRegister?'Присоединяйтесь к NOVAGRAM':'Войдите в свой аккаунт NOVAGRAM';
+  $('authSubmit').textContent=isRegister?'Зарегистрироваться':'Войти';
+  $('authSwitch').textContent=isRegister?'Уже есть аккаунт? Войти':'Нет аккаунта? Зарегистрироваться';
+  $('authPassword').value='';$('authError').textContent='';
 });
-
-$('authForm').addEventListener('submit', async event => {
-  event.preventDefault();
-  $('authError').textContent = '';
-  const username = $('authUsername').value.trim();
-  const password = $('authPassword').value;
-
-  try {
-    const data = await api(isRegister ? '/register' : '/login', {
-      method:'POST',
-      body:JSON.stringify({username,password})
-    });
-    me = data.user;
-    showApp();
-    toast(data.message || 'Готово!');
-  } catch (error) {
-    $('authError').textContent = error.message;
-  }
+$('authForm').addEventListener('submit',async event=>{
+  event.preventDefault();$('authError').textContent='';
+  const username=$('authUsername').value.trim(),password=$('authPassword').value;
+  try{
+    const data=await api(isRegister?'/register':'/login',{method:'POST',body:JSON.stringify({username,password})});
+    me=data.user;showApp();toast(data.message||'Готово!');
+  }catch(error){$('authError').textContent=error.message}
 });
-
-function startPolling() {
+function startPolling(){
   clearInterval(chatTimer);
-  chatTimer = setInterval(() => {
-    if (me) loadChats();
-  }, 10000);
+  chatTimer=setInterval(()=>{if(me)loadChats()},10000);
 }
-
-function stopMessagePolling() {
-  clearInterval(messageTimer);
-  messageTimer = null;
+function stopMessagePolling(){clearInterval(messageTimer);messageTimer=null}
+function showPage(html){
+  stopMessagePolling();$('welcome').classList.add('hidden');$('chatView').classList.add('hidden');
+  $('page').classList.remove('hidden');$('page').innerHTML=html;$('app').classList.add('chat-open');
 }
-
-function showPage(html) {
-  stopMessagePolling();
-  pageMode = 'page';
-  $('welcome').classList.add('hidden');
-  $('chatView').classList.add('hidden');
-  $('page').classList.remove('hidden');
-  $('page').innerHTML = html;
-  $('app').classList.add('chat-open');
-}
-
-function showWelcome() {
-  pageMode = 'chat';
-  currentChat = null;
-  stopMessagePolling();
-  $('page').classList.add('hidden');
-  $('chatView').classList.add('hidden');
-  $('welcome').classList.remove('hidden');
+function showWelcome(){
+  currentChat=null;stopMessagePolling();$('page').classList.add('hidden');
+  $('chatView').classList.add('hidden');$('welcome').classList.remove('hidden');
   $('app').classList.remove('chat-open');
 }
-
-async function loadChats() {
-  try {
-    const data = await api('/chats');
-    chats = data.chats || [];
-    renderChats();
-  } catch (error) {
-    console.error(error);
-  }
+async function loadChats(){
+  try{const data=await api('/chats');chats=data.chats||[];renderChats()}catch(error){console.error(error)}
 }
-
-function renderChats() {
-  const query = $('chatSearch').value.trim().toLowerCase();
-  const filtered = chats.filter(chat =>
-    (chat.display_name || chat.username).toLowerCase().includes(query) ||
-    chat.username.toLowerCase().includes(query)
-  );
-
-  if (!filtered.length) {
-    $('chatList').innerHTML = '<div class="empty">Чатов пока нет.<br>Начни новое общение!</div>';
-    return;
-  }
-
-  $('chatList').innerHTML = filtered.map(chat => `
-    <button class="chat-item ${currentChat && String(currentChat.id) === String(chat.id) ? 'active' : ''}"
-      data-chat-id="${escapeHTML(chat.id)}">
-      <div class="avatar">${escapeHTML((chat.display_name || chat.username)[0].toUpperCase())}</div>
+function renderChats(){
+  const query=$('chatSearch').value.trim().toLowerCase();
+  const filtered=chats.filter(chat=>(chat.display_name||chat.username).toLowerCase().includes(query)||chat.username.toLowerCase().includes(query));
+  if(!filtered.length){$('chatList').innerHTML='<div class="empty">Чатов пока нет.<br>Начни новое общение!</div>';return}
+  $('chatList').innerHTML=filtered.map(chat=>`
+    <button class="chat-item ${currentChat&&String(currentChat.id)===String(chat.id)?'active':''}" data-chat-id="${escapeHTML(chat.id)}">
+      <div class="avatar">${escapeHTML((chat.display_name||chat.username)[0].toUpperCase())}</div>
       <div class="chat-preview">
-        <strong>${escapeHTML(chat.display_name || chat.username)}${verifiedMark(chat)}</strong>
-        <p>${escapeHTML(chat.last_message || '@' + chat.username)}</p>
+        <strong>${escapeHTML(chat.display_name||chat.username)}${verifiedMark(chat)}</strong>
+        <p>${escapeHTML(chat.last_message||'@'+chat.username)}</p>
       </div>
-    </button>
-  `).join('');
+    </button>`).join('');
 }
-
-$('chatList').addEventListener('click', event => {
-  const item = event.target.closest('[data-chat-id]');
-  if (!item) return;
-  const chat = chats.find(c => String(c.id) === item.dataset.chatId);
-  if (chat) openChat(chat);
+$('chatList').addEventListener('click',event=>{
+  const item=event.target.closest('[data-chat-id]');if(!item)return;
+  const chat=chats.find(c=>String(c.id)===item.dataset.chatId);if(chat)openChat(chat);
 });
+$('chatSearch').addEventListener('input',renderChats);
+$('refreshChats').addEventListener('click',loadChats);
 
-$('chatSearch').addEventListener('input', renderChats);
-$('refreshChats').addEventListener('click', loadChats);
-
-async function openChat(chat) {
-  currentChat = chat;
-  pageMode = 'chat';
-  $('page').classList.add('hidden');
-  $('welcome').classList.add('hidden');
-  $('chatView').classList.remove('hidden');
-  $('app').classList.add('chat-open');
-  $('chatName').innerHTML = escapeHTML(chat.display_name || chat.username) + verifiedMark(chat);
-  $('chatUsername').textContent = '@' + chat.username;
-  $('chatAvatar').textContent = (chat.display_name || chat.username)[0].toUpperCase();
-  renderChats();
-
-  await loadMessages();
-  stopMessagePolling();
-  messageTimer = setInterval(loadMessages, 3000);
+async function openChat(chat){
+  currentChat=chat;$('page').classList.add('hidden');$('welcome').classList.add('hidden');
+  $('chatView').classList.remove('hidden');$('app').classList.add('chat-open');
+  $('chatName').innerHTML=escapeHTML(chat.display_name||chat.username)+verifiedMark(chat);
+  $('chatUsername').textContent='@'+chat.username;
+  $('chatAvatar').textContent=(chat.display_name||chat.username)[0].toUpperCase();
+  renderChats();await loadMessages();stopMessagePolling();
+  messageTimer=setInterval(loadMessages,3000);
 }
-
-async function loadMessages() {
-  if (!currentChat) return;
-
-  try {
-    const chatId = currentChat.id;
-    const data = await api(`/chats/${chatId}/messages`);
-
-    if (!currentChat || String(currentChat.id) !== String(chatId)) return;
-
-    currentMessages = data.messages || [];
-    renderMessages();
-
-    await api(`/chats/${chatId}/read`, {method:'POST'});
-  } catch (error) {
-    console.error(error);
-  }
+async function loadMessages(){
+  if(!currentChat)return;
+  try{
+    const chatId=currentChat.id,data=await api(`/chats/${chatId}/messages`);
+    if(!currentChat||String(currentChat.id)!==String(chatId))return;
+    currentMessages=data.messages||[];renderMessages();
+    await api(`/chats/${chatId}/read`,{method:'POST'});
+  }catch(error){console.error(error)}
 }
-
-function renderMessages() {
-  const box = $('messages');
-  const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 100;
-
-  box.innerHTML = currentMessages.map(message => {
-    const mine = String(message.sender_id) === String(me.id);
-    let status = '';
-
-    if (mine) {
-      if (message.read_at) {
-        status = '<span class="ticks read">✓✓</span>';
-      } else if (message.delivered_at) {
-        status = '<span class="ticks">✓✓</span>';
-      } else {
-        status = '<span class="ticks">✓</span>';
-      }
+function renderMessages(){
+  const box=$('messages'),wasNearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;
+  box.innerHTML=currentMessages.map(message=>{
+    const mine=String(message.sender_id)===String(me.id);
+    let status='';
+    if(mine){
+      if(message.read_at)status='<span class="ticks read">✓✓</span>';
+      else if(message.delivered_at)status='<span class="ticks">✓✓</span>';
+      else status='<span class="ticks">✓</span>';
     }
-
-    const time = new Date(message.created_at).toLocaleTimeString('ru-RU', {
-      hour:'2-digit', minute:'2-digit'
-    });
-
-    return `
-      <div class="message ${mine ? 'mine' : ''}">
-        <div class="message-text">${escapeHTML(message.content)}</div>
-        <div class="message-meta">
-          <span>${time}</span>${status}
-        </div>
-      </div>
-    `;
+    const time=new Date(message.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+    return `<div class="message ${mine?'mine':''}">
+      <div class="message-text">${escapeHTML(message.content)}</div>
+      <div class="message-meta"><span>${time}</span>${status}</div>
+      ${mine?'':`<button class="message-report" data-report-message="${escapeHTML(message.id)}" data-report-user="${escapeHTML(message.sender_id)}">Пожаловаться на сообщение</button>`}
+    </div>`;
   }).join('');
-
-  if (wasNearBottom || currentMessages.length < 2) {
-    box.scrollTop = box.scrollHeight;
-  }
+  if(wasNearBottom||currentMessages.length<2)box.scrollTop=box.scrollHeight;
 }
-
-$('messageForm').addEventListener('submit', async event => {
-  event.preventDefault();
-  if (!currentChat) return;
-
-  const input = $('messageInput');
-  const content = input.value.trim();
-  if (!content) return;
-
-  input.value = '';
-  try {
-    await api(`/chats/${currentChat.id}/messages`, {
-      method:'POST',
-      body:JSON.stringify({content})
-    });
-    await loadMessages();
-    await loadChats();
-  } catch (error) {
-    toast(error.message);
-    input.value = content;
-  }
+$('messages').addEventListener('click',async event=>{
+  const button=event.target.closest('[data-report-message]');if(!button)return;
+  const reason=prompt('Почему ты хочешь пожаловаться на это сообщение?');
+  if(!reason||!reason.trim())return;
+  try{
+    await api('/reports',{method:'POST',body:JSON.stringify({
+      messageId:button.dataset.reportMessage,
+      targetUserId:button.dataset.reportUser,
+      reason:reason.trim()
+    })});
+    toast('Жалоба отправлена администрации');
+  }catch(error){toast(error.message)}
 });
-
-$('backBtn').addEventListener('click', showWelcome);
-
-$('openChatProfile').addEventListener('click', () => {
-  if (currentChat) openProfile(currentChat.user_id);
+$('messageForm').addEventListener('submit',async event=>{
+  event.preventDefault();if(!currentChat)return;
+  const input=$('messageInput'),content=input.value.trim();if(!content)return;
+  input.value='';
+  try{
+    await api(`/chats/${currentChat.id}/messages`,{method:'POST',body:JSON.stringify({content})});
+    await loadMessages();await loadChats();
+  }catch(error){toast(error.message);input.value=content}
 });
+$('backBtn').addEventListener('click',showWelcome);
+$('openChatProfile').addEventListener('click',()=>{if(currentChat)openProfile(currentChat.user_id)});
+$('myProfileBtn').addEventListener('click',()=>openProfile(me.id));
 
-$('myProfileBtn').addEventListener('click', () => openProfile(me.id));
-
-async function openProfile(id) {
-  try {
-    const data = await api('/users/' + id);
-    const user = data.user;
-    const own = String(user.id) === String(me.id);
-
+async function reportUser(userId){
+  const reason=prompt('Укажи причину жалобы:');
+  if(!reason||!reason.trim())return;
+  try{
+    await api('/reports',{method:'POST',body:JSON.stringify({targetUserId:userId,reason:reason.trim()})});
+    toast('Жалоба отправлена администрации');
+  }catch(error){toast(error.message)}
+}
+async function blockUser(userId){
+  if(!confirm('Заблокировать этого пользователя? Он не сможет писать тебе.'))return;
+  try{
+    await api('/blocks/'+encodeURIComponent(userId),{method:'POST'});
+    toast('Пользователь заблокирован');
+    await loadChats();showWelcome();
+  }catch(error){toast(error.message)}
+}
+async function unblockUser(userId){
+  try{
+    await api('/blocks/'+encodeURIComponent(userId),{method:'DELETE'});
+    toast('Пользователь разблокирован');loadBlocked();
+  }catch(error){toast(error.message)}
+}
+async function openProfile(id){
+  try{
+    const data=await api('/users/'+id),user=data.user,own=String(user.id)===String(me.id);
     showPage(`
       <h1 class="page-title">Профиль</h1>
       <p class="page-sub">Информация об аккаунте NOVAGRAM</p>
       <div class="card">
         <div class="profile-top">
-          <div class="avatar big">${escapeHTML((user.display_name || user.username)[0].toUpperCase())}</div>
+          <div class="avatar big">${escapeHTML((user.display_name||user.username)[0].toUpperCase())}</div>
           <div>
-            <h2>${escapeHTML(user.display_name || user.username)}${verifiedMark(user)}</h2>
+            <h2>${escapeHTML(user.display_name||user.username)}${verifiedMark(user)}</h2>
             <div class="muted">@${escapeHTML(user.username)}</div>
             <div style="margin-top:7px">${roleBadge(user.role)}</div>
           </div>
         </div>
-        <div class="profile-bio">${escapeHTML(user.bio || 'Описание не добавлено')}</div>
+        <div class="profile-bio">${escapeHTML(user.bio||'Описание не добавлено')}</div>
         <p class="small muted">В NOVAGRAM с ${new Date(user.created_at).toLocaleDateString('ru-RU')}</p>
-        ${own ? `
+        ${own?`
           <hr style="border-color:var(--line);margin:20px 0">
           <h3>Редактировать профиль</h3>
           <form id="editProfileForm">
-            <div class="field">
-              <label>ИМЯ</label>
-              <input id="editDisplayName" maxlength="40" required value="${escapeHTML(user.display_name || '')}">
-            </div>
-            <div class="field">
-              <label>О СЕБЕ</label>
-              <textarea id="editBio" maxlength="160">${escapeHTML(user.bio || '')}</textarea>
-            </div>
+            <div class="field"><label>ИМЯ</label><input id="editDisplayName" maxlength="40" required value="${escapeHTML(user.display_name||'')}"></div>
+            <div class="field"><label>О СЕБЕ</label><textarea id="editBio" maxlength="160">${escapeHTML(user.bio||'')}</textarea></div>
             <button class="btn">Сохранить изменения</button>
           </form>
-        ` : ''}
+        `:`
+          <hr style="border-color:var(--line);margin:20px 0">
+          <div class="row-actions">
+            <button class="btn danger" id="profileBlock">Заблокировать</button>
+            <button class="btn secondary" id="profileReport">Пожаловаться</button>
+          </div>
+        `}
       </div>
       <button class="btn secondary" id="pageBack">Назад</button>
     `);
-
-    $('pageBack').onclick = () => currentChat ? openChat(currentChat) : showWelcome();
-
-    if (own) {
-      $('editProfileForm').onsubmit = async event => {
+    $('pageBack').onclick=()=>currentChat?openChat(currentChat):showWelcome;
+    if(!own){
+      $('profileBlock').onclick=()=>blockUser(user.id);
+      $('profileReport').onclick=()=>reportUser(user.id);
+    }else{
+      $('editProfileForm').onsubmit=async event=>{
         event.preventDefault();
-        try {
-          const result = await api('/profile', {
-            method:'PUT',
-            body:JSON.stringify({
-              displayName:$('editDisplayName').value,
-              bio:$('editBio').value
-            })
-          });
-          me = result.user;
-          $('myName').textContent = me.display_name;
-          $('myAvatar').textContent = me.display_name[0].toUpperCase();
-          toast('Профиль обновлён!');
-          openProfile(me.id);
-        } catch (error) {
-          toast(error.message);
-        }
+        try{
+          const result=await api('/profile',{method:'PUT',body:JSON.stringify({
+            displayName:$('editDisplayName').value,bio:$('editBio').value
+          })});
+          me=result.user;$('myName').textContent=me.display_name;
+          $('myAvatar').textContent=me.display_name[0].toUpperCase();
+          toast('Профиль обновлён!');openProfile(me.id);
+        }catch(error){toast(error.message)}
       };
     }
-  } catch (error) {
-    toast(error.message);
-  }
+  }catch(error){toast(error.message)}
 }
 
-async function newChat() {
+async function loadBlocked(){
+  try{
+    const data=await api('/blocks'),blocks=data.blocks||[];
+    showPage(`
+      <h1 class="page-title">Заблокированные</h1>
+      <p class="page-sub">Пользователи, которых ты заблокировал</p>
+      <div class="card">
+        ${blocks.length?blocks.map(item=>{
+          const user=item.user||item;
+          return `<div class="user-row">
+            <div class="avatar">${escapeHTML((user.display_name||user.username||'?')[0].toUpperCase())}</div>
+            <div class="user-row-info">
+              <strong>${escapeHTML(user.display_name||user.username||'Пользователь')}</strong>
+              <small>@${escapeHTML(user.username||'')}</small>
+            </div>
+            <button class="btn success" data-unblock="${escapeHTML(user.id||item.blocked_id)}">Разблокировать</button>
+          </div>`;
+        }).join(''):'<div class="empty">Заблокированных пользователей нет</div>'}
+      </div>
+      <button class="btn secondary" id="pageBack">Назад</button>
+    `);
+    $('pageBack').onclick=showWelcome;
+  }catch(error){toast(error.message)}
+}
+$('page').addEventListener('click',event=>{
+  const button=event.target.closest('[data-unblock]');
+  if(button)unblockUser(button.dataset.unblock);
+});
+
+async function newChat(){
   showPage(`
     <h1 class="page-title">Новый чат</h1>
     <p class="page-sub">Найди пользователя по имени или логину</p>
     <input class="search" id="userSearch" placeholder="Поиск пользователей...">
-    <div id="userResults" class="card" style="margin-top:15px">
-      <div class="empty">Начни вводить имя пользователя</div>
-    </div>
+    <div id="userResults" class="card" style="margin-top:15px"><div class="empty">Начни вводить имя пользователя</div></div>
     <button class="btn secondary" id="pageBack">Назад</button>
   `);
-
-  $('pageBack').onclick = showWelcome;
-
+  $('pageBack').onclick=showWelcome;
   let searchTimer;
-  $('userSearch').addEventListener('input', () => {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(searchUsers, 250);
+  $('userSearch').addEventListener('input',()=>{
+    clearTimeout(searchTimer);searchTimer=setTimeout(searchUsers,250);
   });
 }
-
-async function searchUsers() {
-  const query = $('userSearch').value.trim();
-  if (!query) {
-    $('userResults').innerHTML = '<div class="empty">Начни вводить имя пользователя</div>';
-    return;
-  }
-
-  try {
-    const data = await api('/users?search=' + encodeURIComponent(query));
-    if (!data.users.length) {
-      $('userResults').innerHTML = '<div class="empty">Никого не найдено</div>';
-      return;
-    }
-
-    $('userResults').innerHTML = data.users.map(user => `
+async function searchUsers(){
+  const query=$('userSearch').value.trim();
+  if(!query){$('userResults').innerHTML='<div class="empty">Начни вводить имя пользователя</div>';return}
+  try{
+    const data=await api('/users?search='+encodeURIComponent(query));
+    if(!data.users.length){$('userResults').innerHTML='<div class="empty">Никого не найдено</div>';return}
+    $('userResults').innerHTML=data.users.map(user=>`
       <div class="user-row">
-        <div class="avatar">${escapeHTML((user.display_name || user.username)[0].toUpperCase())}</div>
+        <div class="avatar">${escapeHTML((user.display_name||user.username)[0].toUpperCase())}</div>
         <div class="user-row-info">
-          <strong>${escapeHTML(user.display_name || user.username)}${verifiedMark(user)}</strong>
+          <strong>${escapeHTML(user.display_name||user.username)}${verifiedMark(user)}</strong>
           <small>@${escapeHTML(user.username)}</small>
         </div>
         <div class="row-actions">
           <button class="btn secondary" data-profile="${escapeHTML(user.id)}">Профиль</button>
           <button class="btn" data-start-chat="${escapeHTML(user.id)}">Написать</button>
         </div>
-      </div>
-    `).join('');
-  } catch (error) {
-    toast(error.message);
-  }
+      </div>`).join('');
+  }catch(error){toast(error.message)}
 }
-
-$('main').addEventListener('click', async event => {
-  const profileButton = event.target.closest('[data-profile]');
-  const chatButton = event.target.closest('[data-start-chat]');
-
-  if (profileButton) {
-    openProfile(profileButton.dataset.profile);
-  }
-
-  if (chatButton) {
-    try {
-      const result = await api('/chats', {
-        method:'POST',
-        body:JSON.stringify({userId:chatButton.dataset.startChat})
-      });
-      await loadChats();
-      const chat = chats.find(c => String(c.id) === String(result.chat.id));
-      if (chat) openChat(chat);
-    } catch (error) {
-      toast(error.message);
-    }
+$('main').addEventListener('click',async event=>{
+  const profileButton=event.target.closest('[data-profile]');
+  const chatButton=event.target.closest('[data-start-chat]');
+  if(profileButton){openProfile(profileButton.dataset.profile);return}
+  if(chatButton){
+    try{
+      const result=await api('/chats',{method:'POST',body:JSON.stringify({userId:chatButton.dataset.startChat})});
+      await loadChats();const chat=chats.find(c=>String(c.id)===String(result.chat.id));
+      if(chat)openChat(chat);
+    }catch(error){toast(error.message)}
   }
 });
+$('newChatBtn').onclick=newChat;
+$('welcomeNewChat').onclick=newChat;
+$('blockedBtn').onclick=loadBlocked;
+$('teamBtn').onclick=loadTeam;
+$('adminBtn').onclick=loadAdmin;
+$('helperBtn').onclick=loadHelper;
 
-$('newChatBtn').onclick = newChat;
-$('welcomeNewChat').onclick = newChat;
-
-$('teamBtn').onclick = loadTeam;
-$('adminBtn').onclick = loadAdmin;
-$('helperBtn').onclick = loadHelper;
-
-async function loadTeam() {
-  try {
-    const data = await api('/team');
-
+async function loadTeam(){
+  try{
+    const data=await api('/team');
     showPage(`
       <h1 class="page-title">Команда NOVAGRAM</h1>
       <p class="page-sub">Люди, которые помогают развивать проект</p>
-      <div class="card" id="teamList">
-        ${data.team.length ? data.team.map(user => `
+      <div class="card">
+        ${data.team.length?data.team.map(user=>`
           <div class="user-row">
-            <div class="avatar">${escapeHTML((user.display_name || user.username)[0].toUpperCase())}</div>
+            <div class="avatar">${escapeHTML((user.display_name||user.username)[0].toUpperCase())}</div>
             <div class="user-row-info">
-              <strong>${escapeHTML(user.display_name || user.username)}${verifiedMark(user)}</strong>
+              <strong>${escapeHTML(user.display_name||user.username)}${verifiedMark(user)}</strong>
               <small>@${escapeHTML(user.username)}</small>
             </div>
             ${roleBadge(user.role)}
-          </div>
-        `).join('') : '<div class="empty">Команда пока не сформирована</div>'}
+          </div>`).join(''):'<div class="empty">Команда пока не сформирована</div>'}
       </div>
       <button class="btn secondary" id="pageBack">Назад</button>
     `);
-    $('pageBack').onclick = showWelcome;
-  } catch (error) {
-    toast(error.message);
-  }
+    $('pageBack').onclick=showWelcome;
+  }catch(error){toast(error.message)}
 }
 
-async function loadAdmin() {
-  if (!canManage()) return toast('Нет доступа');
-
-  try {
-    const usersData = await api('/users?search=');
-    const teamData = await api('/team');
-    const users = usersData.users;
-    const team = teamData.team;
-
+async function loadAdmin(){
+  if(!canManage())return toast('Нет доступа');
+  try{
+    const usersData=await api('/users?search='),teamData=await api('/team');
+    const users=usersData.users,team=teamData.team;
     showPage(`
       <h1 class="page-title">NOVAGRAM ADMIN</h1>
       <p class="page-sub">Панель управления проектом</p>
-
       <div class="stats">
         <div class="card stat"><span>Найдено пользователей</span><strong>${users.length}</strong></div>
         <div class="card stat"><span>Участников команды</span><strong>${team.length}</strong></div>
         <div class="card stat"><span>Твоя роль</span><strong style="font-size:17px">${escapeHTML(roleName(me.role))}</strong></div>
       </div>
-
       <div class="notice">Права управления проверяются сервером. Владелец управляет всеми ролями и верификацией.</div>
-
       <div class="card">
         <h3>Поиск пользователей</h3>
         <input class="search" id="adminSearch" placeholder="Введи логин или имя">
-        <div id="adminUsers" style="margin-top:12px">
-          ${renderAdminUsers(users)}
-        </div>
+        <div id="adminUsers" style="margin-top:12px">${renderAdminUsers(users)}</div>
       </div>
-
       <div class="card">
         <h3>Команда NOVAGRAM</h3>
-        <div>${team.map(user => `
+        <div>${team.map(user=>`
           <div class="user-row">
-            <div class="avatar">${escapeHTML((user.display_name || user.username)[0].toUpperCase())}</div>
-            <div class="user-row-info">
-              <strong>${escapeHTML(user.display_name || user.username)}</strong>
-              <small>@${escapeHTML(user.username)}</small>
-            </div>
+            <div class="avatar">${escapeHTML((user.display_name||user.username)[0].toUpperCase())}</div>
+            <div class="user-row-info"><strong>${escapeHTML(user.display_name||user.username)}</strong><small>@${escapeHTML(user.username)}</small></div>
             ${roleBadge(user.role)}
-          </div>
-        `).join('')}</div>
+          </div>`).join('')}
+        </div>
       </div>
-
-      ${me.role === 'owner' ? `
+      <div class="card">
+        <h3>Жалобы пользователей</h3>
+        <p class="small muted">Проверяй обращения и отмечай результат рассмотрения.</p>
+        <div class="row-actions">
+          <button class="btn secondary" data-report-filter="pending">Новые</button>
+          <button class="btn secondary" data-report-filter="reviewed">Рассмотренные</button>
+          <button class="btn secondary" data-report-filter="dismissed">Отклонённые</button>
+          <button class="btn secondary" data-report-filter="all">Все</button>
+        </div>
+        <div id="adminReports" style="margin-top:12px"><div class="empty">Нажми «Новые», чтобы загрузить жалобы</div></div>
+      </div>
+      ${me.role==='owner'?`
         <div class="card">
           <h3>Журнал действий</h3>
           <button class="btn secondary" id="loadLogs">Загрузить журнал</button>
           <div id="adminLogs" class="small muted" style="margin-top:12px"></div>
-        </div>
-      ` : ''}
-
+        </div>`:''}
       <button class="btn secondary" id="pageBack">Назад</button>
     `);
-
-    $('pageBack').onclick = showWelcome;
-
-    $('adminSearch').addEventListener('input', async () => {
-      const q = $('adminSearch').value.trim();
-      try {
-        const result = await api('/users?search=' + encodeURIComponent(q));
-        $('adminUsers').innerHTML = renderAdminUsers(result.users);
-      } catch (error) {
-        toast(error.message);
-      }
+    $('pageBack').onclick=showWelcome;
+    $('adminSearch').addEventListener('input',async()=>{
+      try{
+        const result=await api('/users?search='+encodeURIComponent($('adminSearch').value.trim()));
+        $('adminUsers').innerHTML=renderAdminUsers(result.users);
+      }catch(error){toast(error.message)}
     });
-
-    if (me.role === 'owner') {
-      $('loadLogs').onclick = loadLogs;
-    }
-  } catch (error) {
-    toast(error.message);
-  }
+    if(me.role==='owner')$('loadLogs').onclick=loadLogs;
+    loadReports('pending');
+  }catch(error){toast(error.message)}
 }
 
-function renderAdminUsers(users) {
-  if (!users.length) return '<div class="empty">Пользователи не найдены</div>';
-
-  return users.map(user => {
-    const roleOptions = me.role === 'owner'
-      ? ['user','helper','admin']
-      : ['helper'];
-
-    return `
-      <div class="user-row">
-        <div class="avatar">${escapeHTML((user.display_name || user.username)[0].toUpperCase())}</div>
-        <div class="user-row-info">
-          <strong>${escapeHTML(user.display_name || user.username)}${verifiedMark(user)}</strong>
-          <small>@${escapeHTML(user.username)} · ${escapeHTML(roleName(user.role))}</small>
+async function loadReports(status='pending'){
+  const container=$('adminReports');if(!container)return;
+  container.innerHTML='<div class="empty">Загрузка жалоб...</div>';
+  try{
+    const data=await api('/staff/reports?status='+encodeURIComponent(status));
+    const reports=data.reports||[];
+    if(!reports.length){container.innerHTML='<div class="empty">Жалоб в этой категории нет</div>';return}
+    container.innerHTML=reports.map(report=>`
+      <div class="report-item">
+        <div class="row-actions" style="align-items:center;justify-content:space-between">
+          <strong>Жалоба №${escapeHTML(report.id)}</strong>
+          <span class="status ${report.status==='pending'?'pending':''}">${escapeHTML(report.status==='pending'?'Новая':report.status==='reviewed'?'Рассмотрена':'Отклонена')}</span>
         </div>
-        <div class="row-actions">
-          <button class="btn secondary" data-user-profile="${escapeHTML(user.id)}">Профиль</button>
-          <select data-role-select="${escapeHTML(user.id)}"
-            style="max-width:110px;background:#0b1120;color:white;border:1px solid var(--line);border-radius:8px;padding:6px">
-            ${roleOptions.map(role => `<option value="${role}" ${user.role === role ? 'selected' : ''}>${escapeHTML(roleName(role))}</option>`).join('')}
-          </select>
-          <button class="btn secondary" data-save-role="${escapeHTML(user.id)}">Роль</button>
-          ${me.role === 'owner' ? `
-            <button class="btn ${user.is_verified ? 'danger' : 'success'}"
-              data-verify="${escapeHTML(user.id)}" data-verified="${user.is_verified}">
-              ${user.is_verified ? 'Снять ✓' : 'Выдать ✓'}
-            </button>
-          ` : ''}
+        <div class="small muted" style="margin-top:7px">
+          Отправитель: ${escapeHTML(report.reporter_username||'Неизвестно')}
+          ${report.target_username?' · На пользователя: @'+escapeHTML(report.target_username):''}
         </div>
+        <div class="report-details"><strong>Причина:</strong> ${escapeHTML(report.reason||'Не указана')}</div>
+        ${report.details?`<div class="report-details">${escapeHTML(report.details)}</div>`:''}
+        ${report.message_id?`<div class="small muted">ID сообщения: ${escapeHTML(report.message_id)}</div>`:''}
+        <div class="small muted">${report.created_at?new Date(report.created_at).toLocaleString('ru-RU'):''}</div>
+        ${report.status==='pending'?`
+          <div class="row-actions" style="margin-top:10px">
+            <button class="btn success" data-report-action="reviewed" data-report-id="${escapeHTML(report.id)}">Рассмотреть</button>
+            <button class="btn danger" data-report-action="dismissed" data-report-id="${escapeHTML(report.id)}">Отклонить</button>
+          </div>`:''}
       </div>
-    `;
+    `).join('');
+  }catch(error){container.innerHTML='<div class="empty">Не удалось загрузить жалобы: '+escapeHTML(error.message)+'</div>'}
+}
+
+function renderAdminUsers(users){
+  if(!users.length)return '<div class="empty">Пользователи не найдены</div>';
+  return users.map(user=>{
+    const roleOptions=me.role==='owner'?['user','helper','admin']:['helper'];
+    return `<div class="user-row">
+      <div class="avatar">${escapeHTML((user.display_name||user.username)[0].toUpperCase())}</div>
+      <div class="user-row-info">
+        <strong>${escapeHTML(user.display_name||user.username)}${verifiedMark(user)}</strong>
+        <small>@${escapeHTML(user.username)} · ${escapeHTML(roleName(user.role))}</small>
+      </div>
+      <div class="row-actions">
+        <button class="btn secondary" data-user-profile="${escapeHTML(user.id)}">Профиль</button>
+        <select data-role-select="${escapeHTML(user.id)}" style="max-width:110px;background:#0b1120;color:white;border:1px solid var(--line);border-radius:8px;padding:6px">
+          ${roleOptions.map(role=>`<option value="${role}" ${user.role===role?'selected':''}>${escapeHTML(roleName(role))}</option>`).join('')}
+        </select>
+        <button class="btn secondary" data-save-role="${escapeHTML(user.id)}">Роль</button>
+        ${me.role==='owner'?`<button class="btn ${user.is_verified?'danger':'success'}" data-verify="${escapeHTML(user.id)}" data-verified="${user.is_verified}">${user.is_verified?'Снять ✓':'Выдать ✓'}</button>`:''}
+      </div>
+    </div>`;
   }).join('');
 }
 
-$('main').addEventListener('click', async event => {
-  const roleButton = event.target.closest('[data-save-role]');
-  const verifyButton = event.target.closest('[data-verify]');
-  const profileButton = event.target.closest('[data-user-profile]');
+$('main').addEventListener('click',async event=>{
+  const roleButton=event.target.closest('[data-save-role]');
+  const verifyButton=event.target.closest('[data-verify]');
+  const profileButton=event.target.closest('[data-user-profile]');
+  const filterButton=event.target.closest('[data-report-filter]');
+  const reportAction=event.target.closest('[data-report-action]');
 
-  if (profileButton) {
-    openProfile(profileButton.dataset.userProfile);
+  if(profileButton){openProfile(profileButton.dataset.userProfile);return}
+  if(filterButton){loadReports(filterButton.dataset.reportFilter);return}
+  if(reportAction){
+    try{
+      await api(`/staff/reports/${reportAction.dataset.reportId}`,{
+        method:'PUT',body:JSON.stringify({status:reportAction.dataset.reportAction})
+      });
+      toast('Статус жалобы обновлён');loadReports('pending');
+    }catch(error){toast(error.message)}
     return;
   }
-
-  if (roleButton) {
-    const id = roleButton.dataset.saveRole;
-    const select = document.querySelector(`[data-role-select="${id}"]`);
-    if (!select) return;
-
-    try {
-      await api(`/staff/${id}/role`, {
-        method:'PUT',
-        body:JSON.stringify({role:select.value})
-      });
-      toast('Роль обновлена');
-      loadAdmin();
-    } catch (error) {
-      toast(error.message);
-    }
+  if(roleButton){
+    const id=roleButton.dataset.saveRole,select=document.querySelector(`[data-role-select="${id}"]`);
+    if(!select)return;
+    try{
+      await api(`/staff/${id}/role`,{method:'PUT',body:JSON.stringify({role:select.value})});
+      toast('Роль обновлена');loadAdmin();
+    }catch(error){toast(error.message)}
   }
-
-  if (verifyButton) {
-    const id = verifyButton.dataset.verify;
-    const verified = verifyButton.dataset.verified !== 'true';
-
-    try {
-      await api(`/staff/${id}/verification`, {
-        method:'PUT',
-        body:JSON.stringify({verified})
-      });
-      toast(verified ? 'Галочка выдана' : 'Галочка снята');
-      loadAdmin();
-    } catch (error) {
-      toast(error.message);
-    }
+  if(verifyButton){
+    const id=verifyButton.dataset.verify,verified=verifyButton.dataset.verified!=='true';
+    try{
+      await api(`/staff/${id}/verification`,{method:'PUT',body:JSON.stringify({verified})});
+      toast(verified?'Галочка выдана':'Галочка снята');loadAdmin();
+    }catch(error){toast(error.message)}
   }
 });
 
-async function loadLogs() {
-  try {
-    const data = await api('/staff/logs');
-    $('adminLogs').innerHTML = data.logs.length
-      ? data.logs.map(log => `
-          <div style="padding:10px 0;border-bottom:1px solid var(--line)">
-            <strong>${escapeHTML(log.action)}</strong><br>
-            <span class="muted">
-              ${escapeHTML(log.actor_username || 'Система')}
-              → ${escapeHTML(log.target_username || '—')}
-              · ${new Date(log.created_at).toLocaleString('ru-RU')}
-            </span>
-          </div>
-        `).join('')
-      : 'Записей пока нет';
-  } catch (error) {
-    toast(error.message);
-  }
+async function loadLogs(){
+  try{
+    const data=await api('/staff/logs');
+    $('adminLogs').innerHTML=data.logs.length?data.logs.map(log=>`
+      <div style="padding:10px 0;border-bottom:1px solid var(--line)">
+        <strong>${escapeHTML(log.action)}</strong><br>
+        <span class="muted">${escapeHTML(log.actor_username||'Система')} → ${escapeHTML(log.target_username||'—')} · ${new Date(log.created_at).toLocaleString('ru-RU')}</span>
+      </div>`).join(''):'Записей пока нет';
+  }catch(error){toast(error.message)}
 }
-
-async function loadHelper() {
-  if (!me || !['owner','admin','helper'].includes(me.role)) {
-    return toast('Нет доступа');
-  }
-
+async function loadHelper(){
+  if(!me||!['owner','admin','helper'].includes(me.role))return toast('Нет доступа');
   showPage(`
     <h1 class="page-title">Панель команды</h1>
     <p class="page-sub">Рабочее пространство NOVAGRAM</p>
     <div class="card">
-      <h3>Привет, ${escapeHTML(me.display_name || me.username)}!</h3>
+      <h3>Привет, ${escapeHTML(me.display_name||me.username)}!</h3>
       <p class="muted small">Твоя роль: ${escapeHTML(roleName(me.role))}</p>
-      <div class="notice">
-        Здесь будут обращения пользователей, жалобы и задачи команды.
-        Пока эти функции находятся в разработке.
-      </div>
+      <div class="notice">Здесь будут обращения пользователей, жалобы и задачи команды.</div>
     </div>
     <button class="btn secondary" id="teamFromHelper">Посмотреть команду</button>
     <button class="btn secondary" id="pageBack">Назад</button>
   `);
-
-  $('pageBack').onclick = showWelcome;
-  $('teamFromHelper').onclick = loadTeam;
+  $('pageBack').onclick=showWelcome;$('teamFromHelper').onclick=loadTeam;
 }
 
-$('logoutBtn').addEventListener('click', async () => {
-  try {
-    await api('/logout', {method:'POST'});
-  } catch {}
-  me = null;
-  chats = [];
-  currentChat = null;
-  stopMessagePolling();
-  clearInterval(chatTimer);
-  showAuth();
+$('logoutBtn').addEventListener('click',async()=>{
+  try{await api('/logout',{method:'POST'})}catch{}
+  me=null;chats=[];currentChat=null;stopMessagePolling();clearInterval(chatTimer);showAuth();
 });
-
 init();
 </script>
 </body>
