@@ -141,7 +141,8 @@ await pool.query(`
   )
 `);
 
-// INITIAL OWNER// USER BLOCKS
+// INITIAL OWNER// 
+USER BLOCKS
 await pool.query(`
   CREATE TABLE IF NOT EXISTS user_blocks (
     id BIGSERIAL PRIMARY KEY,
