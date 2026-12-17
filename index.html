@@ -111,6 +111,27 @@ button{cursor:pointer}
 .report-details{font-size:12px;color:#c1cce0;white-space:pre-wrap;margin:8px 0}
 .status{font-size:10px;padding:4px 8px;border-radius:20px;background:#26344b;color:#c4d5ef}
 .status.pending{background:#493b20;color:#ffd98b}
+
+/* BAN SYSTEM */
+.ban-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px}
+.ban-form .field{margin:0}
+.ban-form .full-field{grid-column:1/-1}
+.ban-form select,.ban-form input{
+  width:100%;border:1px solid var(--line);outline:none;
+  background:#0b1120;color:var(--text);border-radius:12px;padding:13px
+}
+.ban-form select:focus,.ban-form input:focus{border-color:var(--blue)}
+.ban-user{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.ban-user:last-child{border:0}
+.ban-user-info{flex:1;min-width:0}
+.ban-user-info strong{display:block;font-size:13px}
+.ban-user-info small{color:var(--muted);display:block;margin-top:4px}
+.ban-label{display:inline-block;background:#572536;color:#ff9bad;padding:5px 9px;border-radius:20px;font-size:10px;font-weight:800}
+.ban-count{font-size:11px;color:var(--muted)}
+@media(max-width:500px){
+  .ban-form{grid-template-columns:1fr}
+  .ban-form .full-field{grid-column:auto}
+}
 @media(max-width:720px){
   .app{grid-template-columns:1fr}
   .sidebar{height:100vh}
@@ -554,11 +575,66 @@ async function loadAdmin(){
         <div class="card stat"><span>Твоя роль</span><strong style="font-size:17px">${escapeHTML(roleName(me.role))}</strong></div>
       </div>
       <div class="notice">Права управления проверяются сервером. Владелец управляет всеми ролями и верификацией.</div>
+
       <div class="card">
         <h3>Поиск пользователей</h3>
         <input class="search" id="adminSearch" placeholder="Введи логин или имя">
         <div id="adminUsers" style="margin-top:12px">${renderAdminUsers(users)}</div>
       </div>
+
+      <!-- BAN MANAGEMENT -->
+      <div class="card">
+        <h3>Управление блокировками</h3>
+        <p class="small muted">Выбери пользователя, срок и причину блокировки.</p>
+
+        <form id="banForm" class="ban-form">
+          <div class="field full-field">
+            <label>ПОЛЬЗОВАТЕЛЬ</label>
+            <select id="banUser" required>
+              <option value="">Выбери пользователя</option>
+              ${users.filter(user=>String(user.id)!==String(me.id)).map(user=>`
+                <option value="${escapeHTML(user.id)}">
+                  ${escapeHTML(user.display_name||user.username)} (@${escapeHTML(user.username)})
+                </option>
+              `).join('')}
+            </select>
+          </div>
+
+          <div class="field">
+            <label>СРОК БЛОКИРОВКИ</label>
+            <select id="banDuration" required>
+              <option value="1h">1 час</option>
+              <option value="1d">1 день</option>
+              <option value="7d" selected>7 дней</option>
+              <option value="30d">30 дней</option>
+              <option value="permanent">Навсегда</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>ПРИЧИНА</label>
+            <input id="banReason" maxlength="300" placeholder="Нарушение правил" required>
+          </div>
+
+          <div class="full-field">
+            <button class="btn danger full" id="banSubmit" type="submit">
+              Заблокировать аккаунт
+            </button>
+          </div>
+        </form>
+
+        <hr style="border-color:var(--line);margin:22px 0">
+
+        <div class="row-actions" style="justify-content:space-between;align-items:center">
+          <h3 style="margin:0">Активные блокировки</h3>
+          <button class="btn secondary" id="refreshBans" type="button">↻ Обновить</button>
+        </div>
+
+        <div id="activeBans" style="margin-top:12px">
+          <div class="empty">Загрузка блокировок...</div>
+        </div>
+      </div>
+
       <div class="card">
         <h3>Команда NOVAGRAM</h3>
         <div>${team.map(user=>`
@@ -569,6 +645,7 @@ async function loadAdmin(){
           </div>`).join('')}
         </div>
       </div>
+
       <div class="card">
         <h3>Жалобы пользователей</h3>
         <p class="small muted">Проверяй обращения и отмечай результат рассмотрения.</p>
@@ -580,6 +657,7 @@ async function loadAdmin(){
         </div>
         <div id="adminReports" style="margin-top:12px"><div class="empty">Нажми «Новые», чтобы загрузить жалобы</div></div>
       </div>
+
       ${me.role==='owner'?`
         <div class="card">
           <h3>Журнал действий</h3>
@@ -588,6 +666,7 @@ async function loadAdmin(){
         </div>`:''}
       <button class="btn secondary" id="pageBack">Назад</button>
     `);
+
     $('pageBack').onclick=showWelcome;
     $('adminSearch').addEventListener('input',async()=>{
       try{
@@ -596,9 +675,113 @@ async function loadAdmin(){
       }catch(error){toast(error.message)}
     });
     if(me.role==='owner')$('loadLogs').onclick=loadLogs;
+    $('banForm').addEventListener('submit',submitBan);
+    $('refreshBans').addEventListener('click',loadBans);
     loadReports('pending');
+    loadBans();
   }catch(error){toast(error.message)}
 }
+
+/* BAN FUNCTIONS */
+async function loadBans(){
+  const container=$('activeBans');
+  if(!container)return;
+
+  container.innerHTML='<div class="empty">Загрузка блокировок...</div>';
+
+  try{
+    const data=await api('/staff/bans');
+    const bans=data.bans||[];
+
+    if(!bans.length){
+      container.innerHTML='<div class="empty">Активных блокировок нет</div>';
+      return;
+    }
+
+    container.innerHTML=bans.map(ban=>{
+      const permanent=ban.is_permanently_banned===true;
+      const until=ban.banned_until
+        ?new Date(ban.banned_until).toLocaleString('ru-RU')
+        :'';
+
+      return `
+        <div class="ban-user">
+          <div class="avatar">
+            ${escapeHTML((ban.display_name||ban.username||'?')[0].toUpperCase())}
+          </div>
+          <div class="ban-user-info">
+            <strong>${escapeHTML(ban.display_name||ban.username||'Пользователь')}</strong>
+            <small>@${escapeHTML(ban.username||'')}</small>
+            <div style="margin-top:7px">
+              <span class="ban-label">${permanent?'Навсегда':'Временная блокировка'}</span>
+            </div>
+            <small>Причина: ${escapeHTML(ban.ban_reason||'Не указана')}</small>
+            <small>${permanent?'Срок: бессрочно':'До: '+escapeHTML(until)}</small>
+          </div>
+          <button class="btn success" data-unban-account="${escapeHTML(ban.id)}">
+            Снять бан
+          </button>
+        </div>
+      `;
+    }).join('');
+  }catch(error){
+    container.innerHTML='<div class="empty">Не удалось загрузить: '+escapeHTML(error.message)+'</div>';
+  }
+}
+
+async function submitBan(event){
+  event.preventDefault();
+
+  const userId=$('banUser').value;
+  const duration=$('banDuration').value;
+  const reason=$('banReason').value.trim();
+  const button=$('banSubmit');
+
+  if(!userId||!reason){
+    toast('Заполни все поля');
+    return;
+  }
+
+  if(!confirm('Подтвердить блокировку этого аккаунта?'))return;
+
+  button.disabled=true;
+  button.textContent='Выполняется...';
+
+  try{
+    await api(`/staff/${encodeURIComponent(userId)}/ban`,{
+      method:'POST',
+      body:JSON.stringify({duration,reason})
+    });
+
+    toast('Аккаунт заблокирован');
+    $('banForm').reset();
+    await loadBans();
+  }catch(error){
+    toast(error.message);
+  }finally{
+    button.disabled=false;
+    button.textContent='Заблокировать аккаунт';
+  }
+}
+
+async function unbanAccount(userId){
+  if(!confirm('Снять блокировку с этого аккаунта?'))return;
+
+  try{
+    await api(`/staff/${encodeURIComponent(userId)}/ban`,{
+      method:'DELETE'
+    });
+    toast('Блокировка снята');
+    await loadBans();
+  }catch(error){
+    toast(error.message);
+  }
+}
+
+$('page').addEventListener('click',event=>{
+  const button=event.target.closest('[data-unban-account]');
+  if(button)unbanAccount(button.dataset.unbanAccount);
+});
 
 async function loadReports(status='pending'){
   const container=$('adminReports');if(!container)return;
