@@ -186,9 +186,6 @@ button{cursor:pointer}
     </div>
     <div class="search-wrap"><input class="search" id="chatSearch" placeholder="Поиск по чатам..."></div>
     <div class="chat-list" id="chatList"><div class="empty">Загрузка чатов...</div></div>
-    <div style="padding:12px 15px;border-top:1px solid var(--line)">
-      <button class="btn secondary full" id="logoutBtn">Выйти из аккаунта</button>
-    </div>
   </aside>
 
   <main class="main" id="main">
@@ -426,6 +423,13 @@ async function openProfile(id){
             <div class="field"><label>О СЕБЕ</label><textarea id="editBio" maxlength="160">${escapeHTML(user.bio||'')}</textarea></div>
             <button class="btn">Сохранить изменения</button>
           </form>
+
+          <hr style="border-color:var(--line);margin:22px 0">
+          <h3>Настройки аккаунта</h3>
+          <p class="small muted">Управление твоим аккаунтом NOVAGRAM</p>
+          <button class="btn danger full" id="profileLogoutBtn" type="button">
+            Выйти из аккаунта
+          </button>
         `:`
           <hr style="border-color:var(--line);margin:20px 0">
           <div class="row-actions">
@@ -452,6 +456,8 @@ async function openProfile(id){
           toast('Профиль обновлён!');openProfile(me.id);
         }catch(error){toast(error.message)}
       };
+
+      $('profileLogoutBtn').onclick=logout;
     }
   }catch(error){toast(error.message)}
 }
@@ -582,7 +588,6 @@ async function loadAdmin(){
         <div id="adminUsers" style="margin-top:12px">${renderAdminUsers(users)}</div>
       </div>
 
-      <!-- BAN MANAGEMENT -->
       <div class="card">
         <h3>Управление блокировками</h3>
         <p class="small muted">Выбери пользователя, срок и причину блокировки.</p>
@@ -699,7 +704,7 @@ async function loadBans(){
     }
 
     container.innerHTML=bans.map(ban=>{
-      const permanent=ban.is_permanently_banned===true;
+      const permanent=ban.is_permanent===true;
       const until=ban.banned_until
         ?new Date(ban.banned_until).toLocaleString('ru-RU')
         :'';
@@ -897,10 +902,29 @@ async function loadHelper(){
   $('pageBack').onclick=showWelcome;$('teamFromHelper').onclick=loadTeam;
 }
 
-$('logoutBtn').addEventListener('click',async()=>{
-  try{await api('/logout',{method:'POST'})}catch{}
-  me=null;chats=[];currentChat=null;stopMessagePolling();clearInterval(chatTimer);showAuth();
-});
+/* LOGOUT */
+async function logout(){
+  if(!confirm('Ты действительно хочешь выйти из аккаунта?'))return;
+
+  try{
+    await api('/logout',{method:'POST'});
+  }catch(error){
+    toast('Не удалось выйти из аккаунта');
+    return;
+  }
+
+  me=null;
+  chats=[];
+  currentChat=null;
+  currentMessages=[];
+
+  stopMessagePolling();
+  clearInterval(chatTimer);
+
+  showAuth();
+  toast('Ты вышел из аккаунта');
+}
+
 init();
 </script>
 </body>
