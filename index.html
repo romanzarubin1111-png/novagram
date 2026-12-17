@@ -128,6 +128,30 @@ button{cursor:pointer}
 .ban-user-info small{color:var(--muted);display:block;margin-top:4px}
 .ban-label{display:inline-block;background:#572536;color:#ff9bad;padding:5px 9px;border-radius:20px;font-size:10px;font-weight:800}
 .ban-count{font-size:11px;color:var(--muted)}
+
+/* GROUPS */
+.group-card{background:#0b1221;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.group-card-head{display:flex;align-items:center;gap:12px}
+.group-icon{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#2879eb,#704ce5);font-size:21px}
+.group-info{flex:1;min-width:0}
+.group-info strong{display:block}
+.group-info small{color:var(--muted)}
+.group-actions,.group-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.group-actions button,.group-toolbar button{font-size:11px}
+.group-member{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.group-member:last-child{border:0}
+.group-member-info{flex:1;min-width:0}
+.group-member-info strong{display:block;font-size:12px}
+.group-member-info small{color:var(--muted)}
+.group-message{max-width:min(85%,560px);padding:11px 14px;background:#19243a;border-radius:14px;align-self:flex-start;overflow-wrap:anywhere}
+.group-message.mine{align-self:flex-end;background:#174d91}
+.group-message small{display:block;color:#b5c5dc;margin-top:5px;font-size:10px;text-align:right}
+.group-chat-box{height:55vh;min-height:250px;display:flex;flex-direction:column}
+.group-chat-messages{flex:1;min-height:0;overflow:auto;padding:15px;display:flex;flex-direction:column;gap:10px}
+.group-composer{display:flex;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.group-composer input{flex:1;min-width:0;background:#0b1120;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px;outline:none}
+.group-composer input:focus{border-color:var(--blue)}
+.group-role-select{max-width:110px;background:#0b1120;color:white;border:1px solid var(--line);border-radius:8px;padding:6px}
 @media(max-width:500px){
   .ban-form{grid-template-columns:1fr}
   .ban-form .full-field{grid-column:auto}
@@ -182,6 +206,7 @@ button{cursor:pointer}
         <button class="btn secondary hidden" id="helperBtn">Помощник</button>
         <button class="btn secondary" id="blockedBtn">Блокировки</button>
         <button class="btn secondary" id="newChatBtn">+ Новый чат</button>
+        <button class="btn secondary" id="groupsBtn">Группы</button>
       </div>
     </div>
     <div class="search-wrap"><input class="search" id="chatSearch" placeholder="Поиск по чатам..."></div>
@@ -219,6 +244,7 @@ button{cursor:pointer}
 const $ = id => document.getElementById(id);
 let me=null,isRegister=false,chats=[],currentChat=null,currentMessages=[];
 let messageTimer=null,chatTimer=null,toastTimer=null;
+let currentGroup=null,groupMessagesTimer=null;
 
 async function api(url,options={}){
   const response=await fetch('/api'+url,{
@@ -227,7 +253,7 @@ async function api(url,options={}){
     ...options
   });
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||'Ошибка запроса');
+  if(!response.ok)throw new Error(data.error||data.message||'Ошибка запроса');
   return data;
 }
 function toast(message){
@@ -281,12 +307,16 @@ function startPolling(){
   chatTimer=setInterval(()=>{if(me)loadChats()},10000);
 }
 function stopMessagePolling(){clearInterval(messageTimer);messageTimer=null}
+function stopGroupPolling(){clearInterval(groupMessagesTimer);groupMessagesTimer=null}
 function showPage(html){
-  stopMessagePolling();$('welcome').classList.add('hidden');$('chatView').classList.add('hidden');
+  stopMessagePolling();stopGroupPolling();
+  $('welcome').classList.add('hidden');$('chatView').classList.add('hidden');
   $('page').classList.remove('hidden');$('page').innerHTML=html;$('app').classList.add('chat-open');
 }
 function showWelcome(){
-  currentChat=null;stopMessagePolling();$('page').classList.add('hidden');
+  currentChat=null;currentGroup=null;
+  stopMessagePolling();stopGroupPolling();
+  $('page').classList.add('hidden');
   $('chatView').classList.add('hidden');$('welcome').classList.remove('hidden');
   $('app').classList.remove('chat-open');
 }
@@ -314,6 +344,7 @@ $('chatSearch').addEventListener('input',renderChats);
 $('refreshChats').addEventListener('click',loadChats);
 
 async function openChat(chat){
+  currentGroup=null;stopGroupPolling();
   currentChat=chat;$('page').classList.add('hidden');$('welcome').classList.add('hidden');
   $('chatView').classList.remove('hidden');$('app').classList.add('chat-open');
   $('chatName').innerHTML=escapeHTML(chat.display_name||chat.username)+verifiedMark(chat);
@@ -423,13 +454,10 @@ async function openProfile(id){
             <div class="field"><label>О СЕБЕ</label><textarea id="editBio" maxlength="160">${escapeHTML(user.bio||'')}</textarea></div>
             <button class="btn">Сохранить изменения</button>
           </form>
-
           <hr style="border-color:var(--line);margin:22px 0">
           <h3>Настройки аккаунта</h3>
           <p class="small muted">Управление твоим аккаунтом NOVAGRAM</p>
-          <button class="btn danger full" id="profileLogoutBtn" type="button">
-            Выйти из аккаунта
-          </button>
+          <button class="btn danger full" id="profileLogoutBtn" type="button">Выйти из аккаунта</button>
         `:`
           <hr style="border-color:var(--line);margin:20px 0">
           <div class="row-actions">
@@ -456,7 +484,6 @@ async function openProfile(id){
           toast('Профиль обновлён!');openProfile(me.id);
         }catch(error){toast(error.message)}
       };
-
       $('profileLogoutBtn').onclick=logout;
     }
   }catch(error){toast(error.message)}
@@ -581,30 +608,24 @@ async function loadAdmin(){
         <div class="card stat"><span>Твоя роль</span><strong style="font-size:17px">${escapeHTML(roleName(me.role))}</strong></div>
       </div>
       <div class="notice">Права управления проверяются сервером. Владелец управляет всеми ролями и верификацией.</div>
-
       <div class="card">
         <h3>Поиск пользователей</h3>
         <input class="search" id="adminSearch" placeholder="Введи логин или имя">
         <div id="adminUsers" style="margin-top:12px">${renderAdminUsers(users)}</div>
       </div>
-
       <div class="card">
         <h3>Управление блокировками</h3>
         <p class="small muted">Выбери пользователя, срок и причину блокировки.</p>
-
         <form id="banForm" class="ban-form">
           <div class="field full-field">
             <label>ПОЛЬЗОВАТЕЛЬ</label>
             <select id="banUser" required>
               <option value="">Выбери пользователя</option>
               ${users.filter(user=>String(user.id)!==String(me.id)).map(user=>`
-                <option value="${escapeHTML(user.id)}">
-                  ${escapeHTML(user.display_name||user.username)} (@${escapeHTML(user.username)})
-                </option>
+                <option value="${escapeHTML(user.id)}">${escapeHTML(user.display_name||user.username)} (@${escapeHTML(user.username)})</option>
               `).join('')}
             </select>
           </div>
-
           <div class="field">
             <label>СРОК БЛОКИРОВКИ</label>
             <select id="banDuration" required>
@@ -615,31 +636,21 @@ async function loadAdmin(){
               <option value="permanent">Навсегда</option>
             </select>
           </div>
-
           <div class="field">
             <label>ПРИЧИНА</label>
             <input id="banReason" maxlength="300" placeholder="Нарушение правил" required>
           </div>
-
           <div class="full-field">
-            <button class="btn danger full" id="banSubmit" type="submit">
-              Заблокировать аккаунт
-            </button>
+            <button class="btn danger full" id="banSubmit" type="submit">Заблокировать аккаунт</button>
           </div>
         </form>
-
         <hr style="border-color:var(--line);margin:22px 0">
-
         <div class="row-actions" style="justify-content:space-between;align-items:center">
           <h3 style="margin:0">Активные блокировки</h3>
           <button class="btn secondary" id="refreshBans" type="button">↻ Обновить</button>
         </div>
-
-        <div id="activeBans" style="margin-top:12px">
-          <div class="empty">Загрузка блокировок...</div>
-        </div>
+        <div id="activeBans" style="margin-top:12px"><div class="empty">Загрузка блокировок...</div></div>
       </div>
-
       <div class="card">
         <h3>Команда NOVAGRAM</h3>
         <div>${team.map(user=>`
@@ -650,7 +661,6 @@ async function loadAdmin(){
           </div>`).join('')}
         </div>
       </div>
-
       <div class="card">
         <h3>Жалобы пользователей</h3>
         <p class="small muted">Проверяй обращения и отмечай результат рассмотрения.</p>
@@ -662,7 +672,6 @@ async function loadAdmin(){
         </div>
         <div id="adminReports" style="margin-top:12px"><div class="empty">Нажми «Новые», чтобы загрузить жалобы</div></div>
       </div>
-
       ${me.role==='owner'?`
         <div class="card">
           <h3>Журнал действий</h3>
@@ -671,7 +680,6 @@ async function loadAdmin(){
         </div>`:''}
       <button class="btn secondary" id="pageBack">Назад</button>
     `);
-
     $('pageBack').onclick=showWelcome;
     $('adminSearch').addEventListener('input',async()=>{
       try{
@@ -682,8 +690,7 @@ async function loadAdmin(){
     if(me.role==='owner')$('loadLogs').onclick=loadLogs;
     $('banForm').addEventListener('submit',submitBan);
     $('refreshBans').addEventListener('click',loadBans);
-    loadReports('pending');
-    loadBans();
+    loadReports('pending');loadBans();
   }catch(error){toast(error.message)}
 }
 
@@ -691,98 +698,49 @@ async function loadAdmin(){
 async function loadBans(){
   const container=$('activeBans');
   if(!container)return;
-
   container.innerHTML='<div class="empty">Загрузка блокировок...</div>';
-
   try{
     const data=await api('/staff/bans');
     const bans=data.bans||[];
-
-    if(!bans.length){
-      container.innerHTML='<div class="empty">Активных блокировок нет</div>';
-      return;
-    }
-
+    if(!bans.length){container.innerHTML='<div class="empty">Активных блокировок нет</div>';return}
     container.innerHTML=bans.map(ban=>{
       const permanent=ban.is_permanent===true;
-      const until=ban.banned_until
-        ?new Date(ban.banned_until).toLocaleString('ru-RU')
-        :'';
-
-      return `
-        <div class="ban-user">
-          <div class="avatar">
-            ${escapeHTML((ban.display_name||ban.username||'?')[0].toUpperCase())}
-          </div>
-          <div class="ban-user-info">
-            <strong>${escapeHTML(ban.display_name||ban.username||'Пользователь')}</strong>
-            <small>@${escapeHTML(ban.username||'')}</small>
-            <div style="margin-top:7px">
-              <span class="ban-label">${permanent?'Навсегда':'Временная блокировка'}</span>
-            </div>
-            <small>Причина: ${escapeHTML(ban.ban_reason||'Не указана')}</small>
-            <small>${permanent?'Срок: бессрочно':'До: '+escapeHTML(until)}</small>
-          </div>
-          <button class="btn success" data-unban-account="${escapeHTML(ban.id)}">
-            Снять бан
-          </button>
+      const until=ban.banned_until?new Date(ban.banned_until).toLocaleString('ru-RU'):'';
+      return `<div class="ban-user">
+        <div class="avatar">${escapeHTML((ban.display_name||ban.username||'?')[0].toUpperCase())}</div>
+        <div class="ban-user-info">
+          <strong>${escapeHTML(ban.display_name||ban.username||'Пользователь')}</strong>
+          <small>@${escapeHTML(ban.username||'')}</small>
+          <div style="margin-top:7px"><span class="ban-label">${permanent?'Навсегда':'Временная блокировка'}</span></div>
+          <small>Причина: ${escapeHTML(ban.ban_reason||'Не указана')}</small>
+          <small>${permanent?'Срок: бессрочно':'До: '+escapeHTML(until)}</small>
         </div>
-      `;
+        <button class="btn success" data-unban-account="${escapeHTML(ban.id)}">Снять бан</button>
+      </div>`;
     }).join('');
   }catch(error){
     container.innerHTML='<div class="empty">Не удалось загрузить: '+escapeHTML(error.message)+'</div>';
   }
 }
-
 async function submitBan(event){
   event.preventDefault();
-
-  const userId=$('banUser').value;
-  const duration=$('banDuration').value;
-  const reason=$('banReason').value.trim();
-  const button=$('banSubmit');
-
-  if(!userId||!reason){
-    toast('Заполни все поля');
-    return;
-  }
-
+  const userId=$('banUser').value,duration=$('banDuration').value,reason=$('banReason').value.trim(),button=$('banSubmit');
+  if(!userId||!reason){toast('Заполни все поля');return}
   if(!confirm('Подтвердить блокировку этого аккаунта?'))return;
-
-  button.disabled=true;
-  button.textContent='Выполняется...';
-
+  button.disabled=true;button.textContent='Выполняется...';
   try{
-    await api(`/staff/${encodeURIComponent(userId)}/ban`,{
-      method:'POST',
-      body:JSON.stringify({duration,reason})
-    });
-
-    toast('Аккаунт заблокирован');
-    $('banForm').reset();
-    await loadBans();
-  }catch(error){
-    toast(error.message);
-  }finally{
-    button.disabled=false;
-    button.textContent='Заблокировать аккаунт';
-  }
+    await api(`/staff/${encodeURIComponent(userId)}/ban`,{method:'POST',body:JSON.stringify({duration,reason})});
+    toast('Аккаунт заблокирован');$('banForm').reset();await loadBans();
+  }catch(error){toast(error.message)}
+  finally{button.disabled=false;button.textContent='Заблокировать аккаунт'}
 }
-
 async function unbanAccount(userId){
   if(!confirm('Снять блокировку с этого аккаунта?'))return;
-
   try{
-    await api(`/staff/${encodeURIComponent(userId)}/ban`,{
-      method:'DELETE'
-    });
-    toast('Блокировка снята');
-    await loadBans();
-  }catch(error){
-    toast(error.message);
-  }
+    await api(`/staff/${encodeURIComponent(userId)}/ban`,{method:'DELETE'});
+    toast('Блокировка снята');await loadBans();
+  }catch(error){toast(error.message)}
 }
-
 $('page').addEventListener('click',event=>{
   const button=event.target.closest('[data-unban-account]');
   if(button)unbanAccount(button.dataset.unbanAccount);
@@ -814,11 +772,9 @@ async function loadReports(status='pending'){
             <button class="btn success" data-report-action="reviewed" data-report-id="${escapeHTML(report.id)}">Рассмотреть</button>
             <button class="btn danger" data-report-action="dismissed" data-report-id="${escapeHTML(report.id)}">Отклонить</button>
           </div>`:''}
-      </div>
-    `).join('');
+      </div>`).join('');
   }catch(error){container.innerHTML='<div class="empty">Не удалось загрузить жалобы: '+escapeHTML(error.message)+'</div>'}
 }
-
 function renderAdminUsers(users){
   if(!users.length)return '<div class="empty">Пользователи не найдены</div>';
   return users.map(user=>{
@@ -840,21 +796,17 @@ function renderAdminUsers(users){
     </div>`;
   }).join('');
 }
-
 $('main').addEventListener('click',async event=>{
   const roleButton=event.target.closest('[data-save-role]');
   const verifyButton=event.target.closest('[data-verify]');
   const profileButton=event.target.closest('[data-user-profile]');
   const filterButton=event.target.closest('[data-report-filter]');
   const reportAction=event.target.closest('[data-report-action]');
-
   if(profileButton){openProfile(profileButton.dataset.userProfile);return}
   if(filterButton){loadReports(filterButton.dataset.reportFilter);return}
   if(reportAction){
     try{
-      await api(`/staff/reports/${reportAction.dataset.reportId}`,{
-        method:'PUT',body:JSON.stringify({status:reportAction.dataset.reportAction})
-      });
+      await api(`/staff/reports/${reportAction.dataset.reportId}`,{method:'PUT',body:JSON.stringify({status:reportAction.dataset.reportAction})});
       toast('Статус жалобы обновлён');loadReports('pending');
     }catch(error){toast(error.message)}
     return;
@@ -875,7 +827,6 @@ $('main').addEventListener('click',async event=>{
     }catch(error){toast(error.message)}
   }
 });
-
 async function loadLogs(){
   try{
     const data=await api('/staff/logs');
@@ -902,27 +853,269 @@ async function loadHelper(){
   $('pageBack').onclick=showWelcome;$('teamFromHelper').onclick=loadTeam;
 }
 
+/* GROUPS */
+$('groupsBtn').onclick=loadGroups;
+
+async function loadGroups(){
+  currentChat=null;currentGroup=null;
+  stopMessagePolling();stopGroupPolling();
+  try{
+    const data=await api('/groups');
+    const groups=data.groups||[];
+    showPage(`
+      <h1 class="page-title">Группы NOVAGRAM</h1>
+      <p class="page-sub">Общайся с несколькими пользователями одновременно</p>
+      <div class="group-toolbar">
+        <button class="btn" id="createGroupBtn">+ Создать группу</button>
+        <button class="btn secondary" id="refreshGroupsBtn">Обновить</button>
+      </div>
+      <div class="card">
+        ${groups.length?groups.map(group=>`
+          <div class="group-card">
+            <div class="group-card-head">
+              <div class="group-icon">👥</div>
+              <div class="group-info">
+                <strong>${escapeHTML(group.name)}</strong>
+                <small>${escapeHTML(group.member_count||0)} участников</small>
+                ${group.last_message?`<small style="display:block;margin-top:4px">${escapeHTML(group.last_message)}</small>`:''}
+              </div>
+            </div>
+            <div class="group-actions">
+              <button class="btn" data-open-group="${escapeHTML(group.id)}">Открыть чат</button>
+            </div>
+          </div>
+        `).join(''):'<div class="empty">У тебя пока нет групп. Создай первую!</div>'}
+      </div>
+      <button class="btn secondary" id="groupsBackBtn">Назад</button>
+    `);
+    $('createGroupBtn').onclick=createGroup;
+    $('refreshGroupsBtn').onclick=loadGroups;
+    $('groupsBackBtn').onclick=showWelcome;
+  }catch(error){toast('Ошибка загрузки групп: '+error.message)}
+}
+
+async function createGroup(){
+  const name=prompt('Введи название группы:');
+  if(!name||!name.trim())return;
+  try{
+    const data=await api('/groups',{method:'POST',body:JSON.stringify({name:name.trim()})});
+    toast(data.message||'Группа создана!');
+    loadGroups();
+  }catch(error){toast(error.message)}
+}
+
+async function openGroup(groupId){
+  currentChat=null;stopMessagePolling();stopGroupPolling();
+  try{
+    const data=await api('/groups/'+encodeURIComponent(groupId));
+    currentGroup=data.group;
+    const myRole=data.my_role||'member';
+    const members=data.members||[];
+    const isOwner=String(currentGroup.owner_id)===String(me.id);
+    const canManageGroup=isOwner||myRole==='admin';
+
+    showPage(`
+      <h1 class="page-title">${escapeHTML(currentGroup.name)}</h1>
+      <p class="page-sub">Групповой чат NOVAGRAM · ${members.length} участников</p>
+      <div class="group-toolbar">
+        <button class="btn secondary" id="groupBackBtn">← К группам</button>
+        <button class="btn secondary" id="groupMembersBtn">Участники</button>
+        ${canManageGroup?'<button class="btn secondary" id="groupAddBtn">+ Добавить</button>':''}
+        ${canManageGroup?'<button class="btn secondary" id="groupRenameBtn">Переименовать</button>':''}
+        ${isOwner?'<button class="btn danger" id="groupDeleteBtn">Удалить группу</button>':''}
+        ${!isOwner?'<button class="btn danger" id="groupLeaveBtn">Покинуть группу</button>':''}
+      </div>
+      <div class="card group-chat-box">
+        <div class="group-chat-messages" id="groupMessages">
+          <div class="empty">Загрузка сообщений...</div>
+        </div>
+        <form class="group-composer" id="groupMessageForm">
+          <input id="groupMessageInput" maxlength="2000" placeholder="Написать сообщение..." autocomplete="off">
+          <button class="btn">Отправить</button>
+        </form>
+      </div>
+      <div id="groupMembersContainer"></div>
+    `);
+
+    $('groupBackBtn').onclick=loadGroups;
+    $('groupMembersBtn').onclick=()=>showGroupMembers(groupId);
+    if(canManageGroup)$('groupAddBtn').onclick=()=>addGroupMember(groupId);
+    if(canManageGroup)$('groupRenameBtn').onclick=()=>renameGroup(groupId);
+    if(isOwner)$('groupDeleteBtn').onclick=()=>deleteGroup(groupId);
+    if(!isOwner)$('groupLeaveBtn').onclick=()=>removeGroupMember(groupId,me.id);
+    $('groupMessageForm').onsubmit=sendGroupMessage;
+
+    await loadGroupMessages();
+    groupMessagesTimer=setInterval(loadGroupMessages,4000);
+  }catch(error){toast('Не удалось открыть группу: '+error.message)}
+}
+
+async function loadGroupMessages(){
+  if(!currentGroup)return;
+  const groupId=currentGroup.id;
+  try{
+    const data=await api('/groups/'+encodeURIComponent(groupId)+'/messages');
+    if(!currentGroup||String(currentGroup.id)!==String(groupId))return;
+    const messages=data.messages||[];
+    const box=$('groupMessages');
+    if(!box)return;
+    const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;
+    box.innerHTML=messages.length?messages.map(message=>{
+      const mine=String(message.sender_id)===String(me.id);
+      const sender=message.sender_display_name||message.sender_username||'Пользователь';
+      const time=message.created_at?new Date(message.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
+      return `<div class="group-message ${mine?'mine':''}">
+        <div class="small muted">${escapeHTML(sender)}${message.sender_is_verified?'<span class="verified">✓</span>':''}</div>
+        <div class="message-text">${escapeHTML(message.content)}</div>
+        <small>${time}</small>
+      </div>`;
+    }).join(''):'<div class="empty">Сообщений пока нет. Напиши первым!</div>';
+    if(nearBottom)box.scrollTop=box.scrollHeight;
+  }catch(error){console.error('Group messages:',error)}
+}
+
+async function sendGroupMessage(event){
+  event.preventDefault();
+  if(!currentGroup)return;
+  const input=$('groupMessageInput');
+  const content=input.value.trim();
+  if(!content)return;
+  const groupId=currentGroup.id;
+  input.value='';
+  try{
+    await api('/groups/'+encodeURIComponent(groupId)+'/messages',{method:'POST',body:JSON.stringify({content})});
+    await loadGroupMessages();
+  }catch(error){input.value=content;toast(error.message)}
+}
+
+async function showGroupMembers(groupId){
+  const container=$('groupMembersContainer');
+  if(!container)return;
+  try{
+    const data=await api('/groups/'+encodeURIComponent(groupId));
+    const members=data.members||[];
+    const isOwner=String(data.group.owner_id)===String(me.id);
+    const canManage= isOwner || data.my_role==='admin';
+
+    container.innerHTML=`
+      <div class="card">
+        <h3>Участники группы (${members.length})</h3>
+        ${members.map(member=>{
+          const accountRole=member.account_role||'user';
+          const groupRole=member.group_role||'member';
+          const isGroupOwner=String(member.id)===String(data.group.owner_id);
+          return `<div class="group-member">
+            <div class="avatar">${escapeHTML((member.display_name||member.username||'?')[0].toUpperCase())}</div>
+            <div class="group-member-info">
+              <strong>${escapeHTML(member.display_name||member.username)}${member.is_verified?'<span class="verified">✓</span>':''}</strong>
+              <small>@${escapeHTML(member.username||'')}</small>
+              <small>${isGroupOwner?'Создатель':groupRole==='admin'?'Администратор группы':'Участник'}</small>
+            </div>
+            ${isOwner&&!isGroupOwner?`
+              <select class="group-role-select" data-group-role-select="${escapeHTML(member.id)}">
+                <option value="member" ${groupRole==='member'?'selected':''}>Участник</option>
+                <option value="admin" ${groupRole==='admin'?'selected':''}>Админ</option>
+              </select>
+              <button class="btn secondary" data-save-group-role="${escapeHTML(member.id)}">Роль</button>
+            `:''}
+            ${canManage&&!isGroupOwner?`
+              <button class="btn danger" data-remove-group-member="${escapeHTML(member.id)}">Удалить</button>
+            `:''}
+          </div>`;
+        }).join('')}
+      </div>
+    `;
+  }catch(error){toast(error.message)}
+}
+
+async function addGroupMember(groupId){
+  const query=prompt('Введи логин пользователя, которого нужно добавить:');
+  if(!query||!query.trim())return;
+  try{
+    const data=await api('/users?search='+encodeURIComponent(query.trim()));
+    const users=data.users||[];
+    if(!users.length){toast('Пользователь не найден');return}
+    let selected=users.find(user=>user.username.toLowerCase()===query.trim().toLowerCase());
+    if(!selected&&users.length===1)selected=users[0];
+    if(!selected){
+      const choices=users.map((user,index)=>`${index+1}. ${user.display_name||user.username} (@${user.username})`).join('\n');
+      const answer=prompt('Выбери номер пользователя:\n'+choices);
+      const index=Number(answer)-1;
+      if(!Number.isInteger(index)||index<0||index>=users.length)return;
+      selected=users[index];
+    }
+    await api('/groups/'+encodeURIComponent(groupId)+'/members',{
+      method:'POST',body:JSON.stringify({user_id:selected.id})
+    });
+    toast('Участник добавлен');
+    openGroup(groupId);
+  }catch(error){toast(error.message)}
+}
+
+async function removeGroupMember(groupId,userId){
+  if(!confirm(String(userId)===String(me.id)?'Покинуть эту группу?':'Удалить участника из группы?'))return;
+  try{
+    await api('/groups/'+encodeURIComponent(groupId)+'/members/'+encodeURIComponent(userId),{method:'DELETE'});
+    toast(String(userId)===String(me.id)?'Ты покинул группу':'Участник удалён');
+    if(String(userId)===String(me.id))loadGroups();
+    else openGroup(groupId);
+  }catch(error){toast(error.message)}
+}
+
+async function renameGroup(groupId){
+  const name=prompt('Введи новое название группы:');
+  if(!name||!name.trim())return;
+  try{
+    await api('/groups/'+encodeURIComponent(groupId),{method:'PUT',body:JSON.stringify({name:name.trim()})});
+    toast('Название группы изменено');
+    openGroup(groupId);
+  }catch(error){toast(error.message)}
+}
+
+async function deleteGroup(groupId){
+  if(!confirm('Удалить группу навсегда? Все сообщения группы также будут удалены.'))return;
+  try{
+    await api('/groups/'+encodeURIComponent(groupId),{method:'DELETE'});
+    currentGroup=null;
+    toast('Группа удалена');
+    loadGroups();
+  }catch(error){toast(error.message)}
+}
+
+async function changeGroupRole(groupId,userId,role){
+  try{
+    const data=await api('/groups/'+encodeURIComponent(groupId)+'/members/'+encodeURIComponent(userId)+'/role',{
+      method:'PUT',body:JSON.stringify({role})
+    });
+    toast(data.message||'Роль участника изменена');
+    showGroupMembers(groupId);
+  }catch(error){toast(error.message)}
+}
+
+$('page').addEventListener('click',event=>{
+  const openButton=event.target.closest('[data-open-group]');
+  const removeButton=event.target.closest('[data-remove-group-member]');
+  const roleButton=event.target.closest('[data-save-group-role]');
+  if(openButton){openGroup(openButton.dataset.openGroup);return}
+  if(removeButton&&currentGroup){
+    removeGroupMember(currentGroup.id,removeButton.dataset.removeGroupMember);
+    return;
+  }
+  if(roleButton&&currentGroup){
+    const userId=roleButton.dataset.saveGroupRole;
+    const select=document.querySelector(`[data-group-role-select="${userId}"]`);
+    if(select)changeGroupRole(currentGroup.id,userId,select.value);
+  }
+});
+
 /* LOGOUT */
 async function logout(){
   if(!confirm('Ты действительно хочешь выйти из аккаунта?'))return;
-
-  try{
-    await api('/logout',{method:'POST'});
-  }catch(error){
-    toast('Не удалось выйти из аккаунта');
-    return;
-  }
-
-  me=null;
-  chats=[];
-  currentChat=null;
-  currentMessages=[];
-
-  stopMessagePolling();
-  clearInterval(chatTimer);
-
-  showAuth();
-  toast('Ты вышел из аккаунта');
+  try{await api('/logout',{method:'POST'})}
+  catch(error){toast('Не удалось выйти из аккаунта');return}
+  me=null;chats=[];currentChat=null;currentGroup=null;currentMessages=[];
+  stopMessagePolling();stopGroupPolling();clearInterval(chatTimer);
+  showAuth();toast('Ты вышел из аккаунта');
 }
 
 init();
