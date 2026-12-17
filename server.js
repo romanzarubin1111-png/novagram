@@ -695,7 +695,45 @@ app.post('/api/staff/:id/ban', requireStaff, async (req, res) => {
     res.status(500).json({ error: 'Не удалось заблокировать аккаунт' });
   }
 });
+// BANNED USERS LIST
 
+app.get('/api/staff/bans', requireStaff, async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        u.id,
+        u.username,
+        u.display_name,
+        u.role,
+        u.ban_reason,
+        u.banned_until,
+        u.banned_by,
+        (u.banned_until IS NULL) AS is_permanent,
+        admin.username AS banned_by_username
+      FROM users u
+      LEFT JOIN users admin ON admin.id = u.banned_by
+      WHERE u.ban_reason IS NOT NULL
+        AND (
+          u.banned_until IS NULL
+          OR u.banned_until > NOW()
+        )
+      ORDER BY
+        (u.banned_until IS NULL) DESC,
+        u.banned_until DESC,
+        u.id DESC
+    `);
+
+    res.json({
+      bans: result.rows
+    });
+  } catch (error) {
+    console.error('Ошибка загрузки списка банов:', error);
+
+    res.status(500).json({
+      error: 'Не удалось загрузить список заблокированных'
+    });
+  }
+});
 // UNBAN USER
 
 app.delete('/api/staff/:id/ban', requireStaff, async (req, res) => {
