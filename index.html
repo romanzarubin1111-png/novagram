@@ -819,12 +819,23 @@ $('main').addEventListener('click',async event=>{
       toast('Роль обновлена');loadAdmin();
     }catch(error){toast(error.message)}
   }
+
+  // ИСПРАВЛЕННАЯ ВЕРИФИКАЦИЯ
   if(verifyButton){
-    const id=verifyButton.dataset.verify,verified=verifyButton.dataset.verified!=='true';
+    const id=verifyButton.dataset.verify;
+    const verified=verifyButton.dataset.verified!=='true';
+
     try{
-      await api(`/staff/${id}/verification`,{method:'PUT',body:JSON.stringify({verified})});
-      toast(verified?'Галочка выдана':'Галочка снята');loadAdmin();
-    }catch(error){toast(error.message)}
+      await api(`/staff/${encodeURIComponent(id)}/verify`,{
+        method:'PUT',
+        body:JSON.stringify({is_verified:verified})
+      });
+
+      toast(verified?'Галочка выдана':'Галочка снята');
+      await loadAdmin();
+    }catch(error){
+      toast(error.message);
+    }
   }
 });
 async function loadLogs(){
