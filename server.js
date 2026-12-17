@@ -27,17 +27,23 @@ const pool = new Pool({
   ssl: { rejectUnauthorized: false }
 });
 
+app.set('trust proxy', 1);
+
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: '20kb' }));
-app.set('trust proxy', 1);
 
 app.use('/api', rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 100
+  limit: 100,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false
 }));
 
 app.use(session({
-  store: new PgSession({ pool, createTableIfMissing: true }),
+  store: new PgSession({
+    pool,
+    createTableIfMissing: true
+  }),
   secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
@@ -49,7 +55,26 @@ app.use(session({
   }
 }));
 
-app.use(express.static(__dirname));
+// Не отдаём клиентам серверные файлы
+app.use((req, res, next) => {
+  const blockedFiles = [
+    '/server.js',
+    '/package.json',
+    '/package-lock.json',
+    '/.env'
+  ];
+
+  if (blockedFiles.includes(req.path)) {
+    return res.sendStatus(404);
+  }
+
+  next();
+});
+
+app.use(express.static(__dirname, {
+  dotfiles: 'deny',
+  index: 'index.html'
+}));
 
 // DATABASE
 
@@ -136,6 +161,7 @@ await pool.query(`
   CREATE INDEX IF NOT EXISTS messages_conversation_idx
   ON messages(conversation_id, created_at)
 `);
+
 // TEAM CHAT DATABASE
 
 await pool.query(`
@@ -151,6 +177,7 @@ await pool.query(`
   CREATE INDEX IF NOT EXISTS team_messages_created_idx
   ON team_messages(created_at DESC, id DESC)
 `);
+
 // ADMIN LOGS
 
 await pool.query(`
@@ -217,7 +244,7 @@ await pool.query(`
 // BAN HELPERS
 
 function isCurrentlyBanned(user) {
-  if (!user.ban_reason) return false;
+  if (!user || !user.ban_reason) return false;
 
   return !user.banned_until ||
     new Date(user.banned_until).getTime() > Date.now();
@@ -238,25 +265,16 @@ async function getBanInfo(userId) {
 async function requireAuth(req, res, next) {
   try {
     if (!req.session.user) {
-      return res.status(401).json({ error: 'Не авторизован' });
-    }
-// TEAM CHAT ACCESS
-
-async function requireTeam(req, res, next) {
-  await requireAuth(req, res, () => {
-    if (!['owner', 'admin', 'helper'].includes(req.session.user.role)) {
-      return res.status(403).json({
-        error: 'Доступ только участникам команды'
+      return res.status(401).json({
+        error: 'Не авторизован'
       });
     }
 
-    next();
-  });
-}
     const result = await pool.query(
       `SELECT id, username, display_name, bio, role, is_verified,
               ban_reason, banned_until
-       FROM users WHERE id = $1`,
+       FROM users
+       WHERE id = $1`,
       [req.session.user.id]
     );
 
@@ -264,7 +282,11 @@ async function requireTeam(req, res, next) {
 
     if (!user) {
       req.session.destroy(() => {});
-      return res.status(401).json({ error: 'Аккаунт не найден' });
+      res.clearCookie('connect.sid');
+
+      return res.status(401).json({
+        error: 'Аккаунт не найден'
+      });
     }
 
     if (isCurrentlyBanned(user)) {
@@ -290,15 +312,21 @@ async function requireTeam(req, res, next) {
     next();
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Ошибка проверки аккаунта' });
+
+    res.status(500).json({
+      error: 'Ошибка проверки аккаунта'
+    });
   }
 }
 
 async function requireOwner(req, res, next) {
   await requireAuth(req, res, () => {
     if (req.session.user.role !== 'owner') {
-      return res.status(403).json({ error: 'Доступ только владельцу' });
+      return res.status(403).json({
+        error: 'Доступ только владельцу'
+      });
     }
+
     next();
   });
 }
@@ -306,8 +334,26 @@ async function requireOwner(req, res, next) {
 async function requireStaff(req, res, next) {
   await requireAuth(req, res, () => {
     if (!['owner', 'admin'].includes(req.session.user.role)) {
-      return res.status(403).json({ error: 'Недостаточно прав' });
+      return res.status(403).json({
+        error: 'Недостаточно прав'
+      });
     }
+
+    next();
+  });
+}
+
+// TEAM CHAT ACCESS
+// ВАЖНО: функция находится снаружи requireAuth
+
+function requireTeam(req, res, next) {
+  requireAuth(req, res, () => {
+    if (!['owner', 'admin', 'helper'].includes(req.session.user.role)) {
+      return res.status(403).json({
+        error: 'Доступ только участникам команды'
+      });
+    }
+
     next();
   });
 }
@@ -315,11 +361,15 @@ async function requireStaff(req, res, next) {
 async function refreshSessionUser(req) {
   const result = await pool.query(
     `SELECT id, username, display_name, bio, role, is_verified
-     FROM users WHERE id = $1`,
+     FROM users
+     WHERE id = $1`,
     [req.session.user.id]
   );
 
-  if (result.rows[0]) req.session.user = result.rows[0];
+  if (result.rows[0]) {
+    req.session.user = result.rows[0];
+  }
+
   return result.rows[0];
 }
 
@@ -333,21 +383,26 @@ async function writeAdminLog(actorId, targetId, action, details = {}) {
 
 async function getChatForUser(chatId, userId) {
   const result = await pool.query(
-    `SELECT id, user1_id, user2_id FROM conversations
-     WHERE id = $1 AND (user1_id = $2 OR user2_id = $2)`,
+    `SELECT id, user1_id, user2_id
+     FROM conversations
+     WHERE id = $1
+       AND (user1_id = $2 OR user2_id = $2)`,
     [chatId, userId]
   );
+
   return result.rows[0];
 }
 
 async function isBlocked(userA, userB) {
   const result = await pool.query(
-    `SELECT 1 FROM user_blocks
+    `SELECT 1
+     FROM user_blocks
      WHERE (blocker_id = $1 AND blocked_id = $2)
         OR (blocker_id = $2 AND blocked_id = $1)
      LIMIT 1`,
     [userA, userB]
   );
+
   return Boolean(result.rows[0]);
 }
 
@@ -387,10 +442,16 @@ app.post('/api/register', async (req, res) => {
     });
   } catch (error) {
     if (error.code === '23505') {
-      return res.status(409).json({ error: 'Логин уже занят' });
+      return res.status(409).json({
+        error: 'Логин уже занят'
+      });
     }
+
     console.error(error);
-    res.status(500).json({ error: 'Ошибка сервера' });
+
+    res.status(500).json({
+      error: 'Ошибка сервера'
+    });
   }
 });
 
@@ -404,14 +465,17 @@ app.post('/api/login', async (req, res) => {
     const result = await pool.query(
       `SELECT id, username, display_name, bio, role,
               is_verified, password_hash, ban_reason, banned_until
-       FROM users WHERE username = $1`,
+       FROM users
+       WHERE username = $1`,
       [username]
     );
 
     const user = result.rows[0];
 
     if (!user || !(await bcrypt.compare(password, user.password_hash))) {
-      return res.status(401).json({ error: 'Неверный логин или пароль' });
+      return res.status(401).json({
+        error: 'Неверный логин или пароль'
+      });
     }
 
     if (isCurrentlyBanned(user)) {
@@ -431,19 +495,36 @@ app.post('/api/login', async (req, res) => {
       is_verified: user.is_verified
     };
 
-    res.json({ message: 'Вход выполнен!', user: req.session.user });
+    res.json({
+      message: 'Вход выполнен!',
+      user: req.session.user
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Ошибка сервера' });
+
+    res.status(500).json({
+      error: 'Ошибка сервера'
+    });
   }
 });
 
 // LOGOUT
 
 app.post('/api/logout', (req, res) => {
-  req.session.destroy(() => {
+  req.session.destroy((error) => {
+    if (error) {
+      console.error(error);
+
+      return res.status(500).json({
+        error: 'Не удалось выйти из аккаунта'
+      });
+    }
+
     res.clearCookie('connect.sid');
-    res.json({ message: 'Вы вышли из аккаунта' });
+
+    res.json({
+      message: 'Вы вышли из аккаунта'
+    });
   });
 });
 
@@ -452,11 +533,20 @@ app.post('/api/logout', (req, res) => {
 app.get('/api/me', requireAuth, async (req, res) => {
   try {
     const user = await refreshSessionUser(req);
-    if (!user) return res.status(404).json({ error: 'Пользователь не найден' });
+
+    if (!user) {
+      return res.status(404).json({
+        error: 'Пользователь не найден'
+      });
+    }
+
     res.json({ user });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось загрузить профиль' });
+
+    res.status(500).json({
+      error: 'Не удалось загрузить профиль'
+    });
   }
 });
 
@@ -468,24 +558,37 @@ app.put('/api/profile', requireAuth, async (req, res) => {
     const bio = String(req.body.bio || '').trim();
 
     if (displayName.length < 1 || displayName.length > 40) {
-      return res.status(400).json({ error: 'Имя: от 1 до 40 символов' });
+      return res.status(400).json({
+        error: 'Имя: от 1 до 40 символов'
+      });
     }
+
     if (bio.length > 160) {
-      return res.status(400).json({ error: 'Описание: максимум 160 символов' });
+      return res.status(400).json({
+        error: 'Описание: максимум 160 символов'
+      });
     }
 
     const result = await pool.query(
-      `UPDATE users SET display_name = $1, bio = $2
+      `UPDATE users
+       SET display_name = $1, bio = $2
        WHERE id = $3
        RETURNING id, username, display_name, bio, role, is_verified`,
       [displayName, bio, req.session.user.id]
     );
 
     req.session.user = result.rows[0];
-    res.json({ message: 'Профиль обновлён!', user: result.rows[0] });
+
+    res.json({
+      message: 'Профиль обновлён!',
+      user: result.rows[0]
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось обновить профиль' });
+
+    res.status(500).json({
+      error: 'Не удалось обновить профиль'
+    });
   }
 });
 
@@ -498,15 +601,20 @@ app.get('/api/users', requireAuth, async (req, res) => {
     const result = await pool.query(
       `SELECT id, username, display_name, bio, role, is_verified
        FROM users
-       WHERE id <> $1 AND (username ILIKE $2 OR display_name ILIKE $2)
-       ORDER BY display_name LIMIT 50`,
+       WHERE id <> $1
+         AND (username ILIKE $2 OR display_name ILIKE $2)
+       ORDER BY display_name
+       LIMIT 50`,
       [req.session.user.id, `%${search}%`]
     );
 
     res.json({ users: result.rows });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось загрузить пользователей' });
+
+    res.status(500).json({
+      error: 'Не удалось загрузить пользователей'
+    });
   }
 });
 
@@ -515,23 +623,32 @@ app.get('/api/users', requireAuth, async (req, res) => {
 app.get('/api/users/:id', requireAuth, async (req, res) => {
   try {
     if (!/^\d+$/.test(req.params.id)) {
-      return res.status(400).json({ error: 'Некорректный ID' });
+      return res.status(400).json({
+        error: 'Некорректный ID'
+      });
     }
 
     const result = await pool.query(
-      `SELECT id, username, display_name, bio, role, is_verified, created_at
-       FROM users WHERE id = $1`,
+      `SELECT id, username, display_name, bio, role,
+              is_verified, created_at
+       FROM users
+       WHERE id = $1`,
       [req.params.id]
     );
 
     if (!result.rows[0]) {
-      return res.status(404).json({ error: 'Пользователь не найден' });
+      return res.status(404).json({
+        error: 'Пользователь не найден'
+      });
     }
 
     res.json({ user: result.rows[0] });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось загрузить профиль' });
+
+    res.status(500).json({
+      error: 'Не удалось загрузить профиль'
+    });
   }
 });
 
@@ -544,15 +661,22 @@ app.get('/api/team', requireAuth, async (req, res) => {
        FROM users
        WHERE role IN ('owner', 'admin', 'helper')
        ORDER BY CASE role
-         WHEN 'owner' THEN 1 WHEN 'admin' THEN 2 WHEN 'helper' THEN 3
+         WHEN 'owner' THEN 1
+         WHEN 'admin' THEN 2
+         WHEN 'helper' THEN 3
        END, display_name`
     );
+
     res.json({ team: result.rows });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось загрузить команду' });
+
+    res.status(500).json({
+      error: 'Не удалось загрузить команду'
+    });
   }
 });
+
 // TEAM CHAT — LOAD MESSAGES
 
 app.get('/api/team/chat/messages', requireTeam, async (req, res) => {
@@ -580,6 +704,7 @@ app.get('/api/team/chat/messages', requireTeam, async (req, res) => {
     res.json({ messages: result.rows });
   } catch (error) {
     console.error(error);
+
     res.status(500).json({
       error: 'Не удалось загрузить чат команды'
     });
@@ -616,17 +741,21 @@ app.post('/api/team/chat/messages', requireTeam, async (req, res) => {
     });
   } catch (error) {
     console.error(error);
+
     res.status(500).json({
       error: 'Не удалось отправить сообщение'
     });
   }
 });
+
 // CHANGE ROLE
 
 app.put('/api/staff/:id/role', requireAuth, async (req, res) => {
   try {
     if (!/^\d+$/.test(req.params.id)) {
-      return res.status(400).json({ error: 'Некорректный ID' });
+      return res.status(400).json({
+        error: 'Некорректный ID'
+      });
     }
 
     const actor = await refreshSessionUser(req);
@@ -634,41 +763,67 @@ app.put('/api/staff/:id/role', requireAuth, async (req, res) => {
     const newRole = String(req.body.role || '');
 
     if (!['user', 'admin', 'helper'].includes(newRole)) {
-      return res.status(400).json({ error: 'Недопустимая роль' });
+      return res.status(400).json({
+        error: 'Недопустимая роль'
+      });
     }
+
     if (!['owner', 'admin'].includes(actor.role)) {
-      return res.status(403).json({ error: 'Недостаточно прав' });
+      return res.status(403).json({
+        error: 'Недостаточно прав'
+      });
     }
 
     const targetResult = await pool.query(
       `SELECT id, role FROM users WHERE id = $1`,
       [targetId]
     );
+
     const target = targetResult.rows[0];
 
-    if (!target) return res.status(404).json({ error: 'Пользователь не найден' });
-    if (target.role === 'owner') {
-      return res.status(403).json({ error: 'Нельзя изменить роль владельца' });
+    if (!target) {
+      return res.status(404).json({
+        error: 'Пользователь не найден'
+      });
     }
 
-    if (actor.role === 'admin' &&
-        (newRole !== 'helper' || target.role !== 'user')) {
+    if (target.role === 'owner') {
+      return res.status(403).json({
+        error: 'Нельзя изменить роль владельца'
+      });
+    }
+
+    if (
+      actor.role === 'admin' &&
+      (newRole !== 'helper' || target.role !== 'user')
+    ) {
       return res.status(403).json({
         error: 'Администратор может назначать только помощников обычным пользователям'
       });
     }
 
     const result = await pool.query(
-      `UPDATE users SET role = $1 WHERE id = $2
+      `UPDATE users
+       SET role = $1
+       WHERE id = $2
        RETURNING id, username, display_name, role, is_verified`,
       [newRole, targetId]
     );
 
-    await writeAdminLog(actor.id, targetId, 'role_changed', { newRole });
-    res.json({ message: 'Роль обновлена', user: result.rows[0] });
+    await writeAdminLog(actor.id, targetId, 'role_changed', {
+      newRole
+    });
+
+    res.json({
+      message: 'Роль обновлена',
+      user: result.rows[0]
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось изменить роль' });
+
+    res.status(500).json({
+      error: 'Не удалось изменить роль'
+    });
   }
 });
 
@@ -676,19 +831,27 @@ app.put('/api/staff/:id/role', requireAuth, async (req, res) => {
 
 app.put('/api/staff/:id/verification', requireOwner, async (req, res) => {
   try {
-    if (!/^\d+$/.test(req.params.id) ||
-        typeof req.body.verified !== 'boolean') {
-      return res.status(400).json({ error: 'Некорректные данные' });
+    if (
+      !/^\d+$/.test(req.params.id) ||
+      typeof req.body.verified !== 'boolean'
+    ) {
+      return res.status(400).json({
+        error: 'Некорректные данные'
+      });
     }
 
     const result = await pool.query(
-      `UPDATE users SET is_verified = $1 WHERE id = $2
+      `UPDATE users
+       SET is_verified = $1
+       WHERE id = $2
        RETURNING id, username, display_name, role, is_verified`,
       [req.body.verified, req.params.id]
     );
 
     if (!result.rows[0]) {
-      return res.status(404).json({ error: 'Пользователь не найден' });
+      return res.status(404).json({
+        error: 'Пользователь не найден'
+      });
     }
 
     await writeAdminLog(
@@ -697,10 +860,16 @@ app.put('/api/staff/:id/verification', requireOwner, async (req, res) => {
       req.body.verified ? 'verified' : 'unverified'
     );
 
-    res.json({ message: 'Статус верификации обновлён', user: result.rows[0] });
+    res.json({
+      message: 'Статус верификации обновлён',
+      user: result.rows[0]
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось изменить верификацию' });
+
+    res.status(500).json({
+      error: 'Не удалось изменить верификацию'
+    });
   }
 });
 
@@ -723,11 +892,15 @@ app.post('/api/staff/:id/ban', requireStaff, async (req, res) => {
     };
 
     if (!/^\d+$/.test(targetId)) {
-      return res.status(400).json({ error: 'Некорректный ID' });
+      return res.status(400).json({
+        error: 'Некорректный ID'
+      });
     }
 
     if (!Object.hasOwn(durations, duration)) {
-      return res.status(400).json({ error: 'Некорректный срок бана' });
+      return res.status(400).json({
+        error: 'Некорректный срок бана'
+      });
     }
 
     if (!reason || reason.length > 300) {
@@ -746,7 +919,9 @@ app.post('/api/staff/:id/ban', requireStaff, async (req, res) => {
     const target = targetResult.rows[0];
 
     if (!target) {
-      return res.status(404).json({ error: 'Пользователь не найден' });
+      return res.status(404).json({
+        error: 'Пользователь не найден'
+      });
     }
 
     if (target.role === 'owner') {
@@ -767,7 +942,9 @@ app.post('/api/staff/:id/ban', requireStaff, async (req, res) => {
 
     await pool.query(
       `UPDATE users
-       SET ban_reason = $1, banned_until = $2, banned_by = $3
+       SET ban_reason = $1,
+           banned_until = $2,
+           banned_by = $3
        WHERE id = $4`,
       [reason, bannedUntil, actor.id, targetId]
     );
@@ -785,9 +962,13 @@ app.post('/api/staff/:id/ban', requireStaff, async (req, res) => {
     });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось заблокировать аккаунт' });
+
+    res.status(500).json({
+      error: 'Не удалось заблокировать аккаунт'
+    });
   }
 });
+
 // BANNED USERS LIST
 
 app.get('/api/staff/bans', requireStaff, async (req, res) => {
@@ -827,6 +1008,7 @@ app.get('/api/staff/bans', requireStaff, async (req, res) => {
     });
   }
 });
+
 // UNBAN USER
 
 app.delete('/api/staff/:id/ban', requireStaff, async (req, res) => {
@@ -834,7 +1016,9 @@ app.delete('/api/staff/:id/ban', requireStaff, async (req, res) => {
     const targetId = req.params.id;
 
     if (!/^\d+$/.test(targetId)) {
-      return res.status(400).json({ error: 'Некорректный ID' });
+      return res.status(400).json({
+        error: 'Некорректный ID'
+      });
     }
 
     const actor = await refreshSessionUser(req);
@@ -850,15 +1034,22 @@ app.delete('/api/staff/:id/ban', requireStaff, async (req, res) => {
     );
 
     if (!result.rows[0]) {
-      return res.status(404).json({ error: 'Пользователь не найден' });
+      return res.status(404).json({
+        error: 'Пользователь не найден'
+      });
     }
 
     await writeAdminLog(actor.id, targetId, 'user_unbanned');
 
-    res.json({ message: 'Аккаунт разблокирован' });
+    res.json({
+      message: 'Аккаунт разблокирован'
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось разблокировать аккаунт' });
+
+    res.status(500).json({
+      error: 'Не удалось разблокировать аккаунт'
+    });
   }
 });
 
@@ -867,25 +1058,35 @@ app.delete('/api/staff/:id/ban', requireStaff, async (req, res) => {
 app.get('/api/staff/:id/ban', requireStaff, async (req, res) => {
   try {
     if (!/^\d+$/.test(req.params.id)) {
-      return res.status(400).json({ error: 'Некорректный ID' });
+      return res.status(400).json({
+        error: 'Некорректный ID'
+      });
     }
 
     const result = await pool.query(
       `SELECT id, username, ban_reason, banned_until,
               (ban_reason IS NOT NULL AND
                (banned_until IS NULL OR banned_until > NOW())) AS is_banned
-       FROM users WHERE id = $1`,
+       FROM users
+       WHERE id = $1`,
       [req.params.id]
     );
 
     if (!result.rows[0]) {
-      return res.status(404).json({ error: 'Пользователь не найден' });
+      return res.status(404).json({
+        error: 'Пользователь не найден'
+      });
     }
 
-    res.json({ ban: result.rows[0] });
+    res.json({
+      ban: result.rows[0]
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось получить статус бана' });
+
+    res.status(500).json({
+      error: 'Не удалось получить статус бана'
+    });
   }
 });
 
@@ -900,12 +1101,17 @@ app.get('/api/staff/logs', requireOwner, async (req, res) => {
        FROM admin_logs l
        LEFT JOIN users a ON a.id = l.actor_id
        LEFT JOIN users t ON t.id = l.target_id
-       ORDER BY l.created_at DESC LIMIT 100`
+       ORDER BY l.created_at DESC
+       LIMIT 100`
     );
+
     res.json({ logs: result.rows });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось загрузить журнал' });
+
+    res.status(500).json({
+      error: 'Не удалось загрузить журнал'
+    });
   }
 });
 
@@ -917,27 +1123,38 @@ app.post('/api/blocks/:id', requireAuth, async (req, res) => {
     const currentId = String(req.session.user.id);
 
     if (!/^\d+$/.test(blockedId) || blockedId === currentId) {
-      return res.status(400).json({ error: 'Некорректный пользователь' });
+      return res.status(400).json({
+        error: 'Некорректный пользователь'
+      });
     }
 
     const user = await pool.query(
       `SELECT id FROM users WHERE id = $1`,
       [blockedId]
     );
+
     if (!user.rows[0]) {
-      return res.status(404).json({ error: 'Пользователь не найден' });
+      return res.status(404).json({
+        error: 'Пользователь не найден'
+      });
     }
 
     await pool.query(
       `INSERT INTO user_blocks (blocker_id, blocked_id)
-       VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+       VALUES ($1, $2)
+       ON CONFLICT DO NOTHING`,
       [currentId, blockedId]
     );
 
-    res.json({ message: 'Пользователь заблокирован' });
+    res.json({
+      message: 'Пользователь заблокирован'
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось заблокировать пользователя' });
+
+    res.status(500).json({
+      error: 'Не удалось заблокировать пользователя'
+    });
   }
 });
 
@@ -946,7 +1163,9 @@ app.post('/api/blocks/:id', requireAuth, async (req, res) => {
 app.delete('/api/blocks/:id', requireAuth, async (req, res) => {
   try {
     if (!/^\d+$/.test(req.params.id)) {
-      return res.status(400).json({ error: 'Некорректный ID' });
+      return res.status(400).json({
+        error: 'Некорректный ID'
+      });
     }
 
     await pool.query(
@@ -955,10 +1174,15 @@ app.delete('/api/blocks/:id', requireAuth, async (req, res) => {
       [req.session.user.id, req.params.id]
     );
 
-    res.json({ message: 'Блокировка снята' });
+    res.json({
+      message: 'Блокировка снята'
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось снять блокировку' });
+
+    res.status(500).json({
+      error: 'Не удалось снять блокировку'
+    });
   }
 });
 
@@ -975,10 +1199,15 @@ app.get('/api/blocks', requireAuth, async (req, res) => {
       [req.session.user.id]
     );
 
-    res.json({ blocks: result.rows });
+    res.json({
+      blocks: result.rows
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось загрузить блокировки' });
+
+    res.status(500).json({
+      error: 'Не удалось загрузить блокировки'
+    });
   }
 });
 
@@ -987,9 +1216,13 @@ app.get('/api/blocks', requireAuth, async (req, res) => {
 app.post('/api/reports', requireAuth, async (req, res) => {
   try {
     const targetUserId = req.body.targetUserId
-      ? String(req.body.targetUserId) : null;
+      ? String(req.body.targetUserId)
+      : null;
+
     const messageId = req.body.messageId
-      ? String(req.body.messageId) : null;
+      ? String(req.body.messageId)
+      : null;
+
     const reason = String(req.body.reason || '').trim();
     const details = String(req.body.details || '').trim();
 
@@ -1000,13 +1233,21 @@ app.post('/api/reports', requireAuth, async (req, res) => {
     }
 
     if (targetUserId && !/^\d+$/.test(targetUserId)) {
-      return res.status(400).json({ error: 'Некорректный ID пользователя' });
+      return res.status(400).json({
+        error: 'Некорректный ID пользователя'
+      });
     }
+
     if (messageId && !/^\d+$/.test(messageId)) {
-      return res.status(400).json({ error: 'Некорректный ID сообщения' });
+      return res.status(400).json({
+        error: 'Некорректный ID сообщения'
+      });
     }
+
     if (!reason || reason.length > 80 || details.length > 1000) {
-      return res.status(400).json({ error: 'Проверь причину и описание жалобы' });
+      return res.status(400).json({
+        error: 'Проверь причину и описание жалобы'
+      });
     }
 
     if (targetUserId) {
@@ -1014,11 +1255,17 @@ app.post('/api/reports', requireAuth, async (req, res) => {
         `SELECT id FROM users WHERE id = $1`,
         [targetUserId]
       );
+
       if (!target.rows[0]) {
-        return res.status(404).json({ error: 'Пользователь не найден' });
+        return res.status(404).json({
+          error: 'Пользователь не найден'
+        });
       }
+
       if (targetUserId === String(req.session.user.id)) {
-        return res.status(400).json({ error: 'Нельзя пожаловаться на себя' });
+        return res.status(400).json({
+          error: 'Нельзя пожаловаться на себя'
+        });
       }
     }
 
@@ -1028,12 +1275,14 @@ app.post('/api/reports', requireAuth, async (req, res) => {
          FROM messages m
          JOIN conversations c ON c.id = m.conversation_id
          WHERE m.id = $1
-         AND (c.user1_id = $2 OR c.user2_id = $2)`,
+           AND (c.user1_id = $2 OR c.user2_id = $2)`,
         [messageId, req.session.user.id]
       );
 
       if (!message.rows[0]) {
-        return res.status(404).json({ error: 'Сообщение не найдено' });
+        return res.status(404).json({
+          error: 'Сообщение не найдено'
+        });
       }
     }
 
@@ -1042,7 +1291,13 @@ app.post('/api/reports', requireAuth, async (req, res) => {
        (reporter_id, target_user_id, message_id, reason, details)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING id, status, created_at`,
-      [req.session.user.id, targetUserId, messageId, reason, details]
+      [
+        req.session.user.id,
+        targetUserId,
+        messageId,
+        reason,
+        details
+      ]
     );
 
     res.status(201).json({
@@ -1051,7 +1306,10 @@ app.post('/api/reports', requireAuth, async (req, res) => {
     });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось отправить жалобу' });
+
+    res.status(500).json({
+      error: 'Не удалось отправить жалобу'
+    });
   }
 });
 
@@ -1063,7 +1321,9 @@ app.get('/api/staff/reports', requireStaff, async (req, res) => {
     const allowed = ['pending', 'reviewed', 'dismissed', 'all'];
 
     if (!allowed.includes(status)) {
-      return res.status(400).json({ error: 'Некорректный статус' });
+      return res.status(400).json({
+        error: 'Некорректный статус'
+      });
     }
 
     const result = await pool.query(
@@ -1081,10 +1341,15 @@ app.get('/api/staff/reports', requireStaff, async (req, res) => {
       [status]
     );
 
-    res.json({ reports: result.rows });
+    res.json({
+      reports: result.rows
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось загрузить жалобы' });
+
+    res.status(500).json({
+      error: 'Не удалось загрузить жалобы'
+    });
   }
 });
 
@@ -1093,17 +1358,24 @@ app.get('/api/staff/reports', requireStaff, async (req, res) => {
 app.put('/api/staff/reports/:id', requireStaff, async (req, res) => {
   try {
     if (!/^\d+$/.test(req.params.id)) {
-      return res.status(400).json({ error: 'Некорректный ID жалобы' });
+      return res.status(400).json({
+        error: 'Некорректный ID жалобы'
+      });
     }
 
     const status = String(req.body.status || '');
+
     if (!['reviewed', 'dismissed'].includes(status)) {
-      return res.status(400).json({ error: 'Некорректный статус' });
+      return res.status(400).json({
+        error: 'Некорректный статус'
+      });
     }
 
     const result = await pool.query(
       `UPDATE reports
-       SET status = $1, reviewed_by = $2, reviewed_at = NOW()
+       SET status = $1,
+           reviewed_by = $2,
+           reviewed_at = NOW()
        WHERE id = $3 AND status = 'pending'
        RETURNING id, status, reviewed_at`,
       [status, req.session.user.id, req.params.id]
@@ -1119,13 +1391,22 @@ app.put('/api/staff/reports/:id', requireStaff, async (req, res) => {
       req.session.user.id,
       null,
       'report_reviewed',
-      { reportId: req.params.id, status }
+      {
+        reportId: req.params.id,
+        status
+      }
     );
 
-    res.json({ message: 'Жалоба обработана', report: result.rows[0] });
+    res.json({
+      message: 'Жалоба обработана',
+      report: result.rows[0]
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось обработать жалобу' });
+
+    res.status(500).json({
+      error: 'Не удалось обработать жалобу'
+    });
   }
 });
 
@@ -1137,15 +1418,20 @@ app.post('/api/chats', requireAuth, async (req, res) => {
     const targetId = String(req.body.userId || '');
 
     if (!/^\d+$/.test(targetId) || targetId === currentId) {
-      return res.status(400).json({ error: 'Некорректный пользователь' });
+      return res.status(400).json({
+        error: 'Некорректный пользователь'
+      });
     }
 
     const target = await pool.query(
       `SELECT id FROM users WHERE id = $1`,
       [targetId]
     );
+
     if (!target.rows[0]) {
-      return res.status(404).json({ error: 'Пользователь не найден' });
+      return res.status(404).json({
+        error: 'Пользователь не найден'
+      });
     }
 
     if (await isBlocked(currentId, targetId)) {
@@ -1154,8 +1440,13 @@ app.post('/api/chats', requireAuth, async (req, res) => {
       });
     }
 
-    const firstId = BigInt(currentId) < BigInt(targetId) ? currentId : targetId;
-    const secondId = BigInt(currentId) < BigInt(targetId) ? targetId : currentId;
+    const firstId = BigInt(currentId) < BigInt(targetId)
+      ? currentId
+      : targetId;
+
+    const secondId = BigInt(currentId) < BigInt(targetId)
+      ? targetId
+      : currentId;
 
     const result = await pool.query(
       `INSERT INTO conversations (user1_id, user2_id)
@@ -1166,10 +1457,15 @@ app.post('/api/chats', requireAuth, async (req, res) => {
       [firstId, secondId]
     );
 
-    res.status(201).json({ chat: result.rows[0] });
+    res.status(201).json({
+      chat: result.rows[0]
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось открыть чат' });
+
+    res.status(500).json({
+      error: 'Не удалось открыть чат'
+    });
   }
 });
 
@@ -1180,30 +1476,40 @@ app.get('/api/chats', requireAuth, async (req, res) => {
     const result = await pool.query(
       `SELECT c.id, u.id AS user_id, u.username, u.display_name,
               u.bio, u.role, u.is_verified,
-              m.content AS last_message, m.created_at AS last_message_at
+              m.content AS last_message,
+              m.created_at AS last_message_at
        FROM conversations c
        JOIN users u ON u.id = CASE
-         WHEN c.user1_id = $1 THEN c.user2_id ELSE c.user1_id
+         WHEN c.user1_id = $1 THEN c.user2_id
+         ELSE c.user1_id
        END
        LEFT JOIN LATERAL (
-         SELECT content, created_at FROM messages
+         SELECT content, created_at
+         FROM messages
          WHERE conversation_id = c.id
-         ORDER BY created_at DESC, id DESC LIMIT 1
+         ORDER BY created_at DESC, id DESC
+         LIMIT 1
        ) m ON TRUE
        WHERE (c.user1_id = $1 OR c.user2_id = $1)
-       AND NOT EXISTS (
-         SELECT 1 FROM user_blocks b
-         WHERE (b.blocker_id = $1 AND b.blocked_id = u.id)
-            OR (b.blocker_id = u.id AND b.blocked_id = $1)
-       )
+         AND NOT EXISTS (
+           SELECT 1
+           FROM user_blocks b
+           WHERE (b.blocker_id = $1 AND b.blocked_id = u.id)
+              OR (b.blocker_id = u.id AND b.blocked_id = $1)
+         )
        ORDER BY m.created_at DESC NULLS LAST, c.created_at DESC`,
       [req.session.user.id]
     );
 
-    res.json({ chats: result.rows });
+    res.json({
+      chats: result.rows
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось загрузить чаты' });
+
+    res.status(500).json({
+      error: 'Не удалось загрузить чаты'
+    });
   }
 });
 
@@ -1212,25 +1518,40 @@ app.get('/api/chats', requireAuth, async (req, res) => {
 app.get('/api/chats/:id/messages', requireAuth, async (req, res) => {
   try {
     if (!/^\d+$/.test(req.params.id)) {
-      return res.status(400).json({ error: 'Некорректный ID чата' });
+      return res.status(400).json({
+        error: 'Некорректный ID чата'
+      });
     }
 
-    const chat = await getChatForUser(req.params.id, req.session.user.id);
-    if (!chat) return res.status(404).json({ error: 'Чат не найден' });
+    const chat = await getChatForUser(
+      req.params.id,
+      req.session.user.id
+    );
+
+    if (!chat) {
+      return res.status(404).json({
+        error: 'Чат не найден'
+      });
+    }
 
     const otherId = String(
       String(chat.user1_id) === String(req.session.user.id)
-        ? chat.user2_id : chat.user1_id
+        ? chat.user2_id
+        : chat.user1_id
     );
 
     if (await isBlocked(req.session.user.id, otherId)) {
-      return res.status(403).json({ error: 'Этот чат недоступен' });
+      return res.status(403).json({
+        error: 'Этот чат недоступен'
+      });
     }
 
     await pool.query(
-      `UPDATE messages SET delivered_at = NOW()
-       WHERE conversation_id = $1 AND sender_id <> $2
-       AND delivered_at IS NULL`,
+      `UPDATE messages
+       SET delivered_at = NOW()
+       WHERE conversation_id = $1
+         AND sender_id <> $2
+         AND delivered_at IS NULL`,
       [req.params.id, req.session.user.id]
     );
 
@@ -1242,14 +1563,20 @@ app.get('/api/chats/:id/messages', requireAuth, async (req, res) => {
        FROM messages m
        JOIN users u ON u.id = m.sender_id
        WHERE m.conversation_id = $1
-       ORDER BY m.created_at ASC, m.id ASC LIMIT 100`,
+       ORDER BY m.created_at ASC, m.id ASC
+       LIMIT 100`,
       [req.params.id]
     );
 
-    res.json({ messages: result.rows });
+    res.json({
+      messages: result.rows
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось загрузить сообщения' });
+
+    res.status(500).json({
+      error: 'Не удалось загрузить сообщения'
+    });
   }
 });
 
@@ -1257,22 +1584,42 @@ app.get('/api/chats/:id/messages', requireAuth, async (req, res) => {
 
 app.post('/api/chats/:id/read', requireAuth, async (req, res) => {
   try {
-    const chat = await getChatForUser(req.params.id, req.session.user.id);
-    if (!chat) return res.status(404).json({ error: 'Чат не найден' });
+    if (!/^\d+$/.test(req.params.id)) {
+      return res.status(400).json({
+        error: 'Некорректный ID чата'
+      });
+    }
+
+    const chat = await getChatForUser(
+      req.params.id,
+      req.session.user.id
+    );
+
+    if (!chat) {
+      return res.status(404).json({
+        error: 'Чат не найден'
+      });
+    }
 
     await pool.query(
       `UPDATE messages
        SET delivered_at = COALESCE(delivered_at, NOW()),
            read_at = COALESCE(read_at, NOW())
-       WHERE conversation_id = $1 AND sender_id <> $2
-       AND read_at IS NULL`,
+       WHERE conversation_id = $1
+         AND sender_id <> $2
+         AND read_at IS NULL`,
       [req.params.id, req.session.user.id]
     );
 
-    res.json({ message: 'Сообщения прочитаны' });
+    res.json({
+      message: 'Сообщения прочитаны'
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось отметить сообщения' });
+
+    res.status(500).json({
+      error: 'Не удалось отметить сообщения'
+    });
   }
 });
 
@@ -1281,147 +1628,214 @@ app.post('/api/chats/:id/read', requireAuth, async (req, res) => {
 app.post('/api/chats/:id/messages', requireAuth, async (req, res) => {
   try {
     if (!/^\d+$/.test(req.params.id)) {
-      return res.status(400).json({ error: 'Некорректный ID чата' });
+      return res.status(400).json({
+        error: 'Некорректный ID чата'
+      });
     }
 
     const content = String(req.body.content || '').trim();
+
     if (!content || content.length > 2000) {
       return res.status(400).json({
         error: 'Сообщение должно содержать от 1 до 2000 символов'
       });
     }
 
-    const chat = await getChatForUser(req.params.id, req.session.user.id);
-    if (!chat) return res.status(404).json({ error: 'Чат не найден' });
+    const chat = await getChatForUser(
+      req.params.id,
+      req.session.user.id
+    );
+
+    if (!chat) {
+      return res.status(404).json({
+        error: 'Чат не найден'
+      });
+    }
 
     const otherId = String(
       String(chat.user1_id) === String(req.session.user.id)
-        ? chat.user2_id : chat.user1_id
+        ? chat.user2_id
+        : chat.user1_id
     );
 
     if (await isBlocked(req.session.user.id, otherId)) {
-      return res.status(403).json({ error: 'Отправка сообщений недоступна' });
+      return res.status(403).json({
+        error: 'Отправка сообщений недоступна'
+      });
     }
 
     const result = await pool.query(
       `INSERT INTO messages (conversation_id, sender_id, content)
        VALUES ($1, $2, $3)
-       RETURNING id, content, created_at, sender_id, delivered_at, read_at`,
+       RETURNING id, content, created_at, sender_id,
+                 delivered_at, read_at`,
       [req.params.id, req.session.user.id, content]
     );
 
-    res.status(201).json({ message: result.rows[0] });
+    res.status(201).json({
+      message: result.rows[0]
+    });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Не удалось отправить сообщение' });
+
+    res.status(500).json({
+      error: 'Не удалось отправить сообщение'
+    });
   }
 });
 
 // EDIT MESSAGE
 
-app.put('/api/chats/:chatId/messages/:messageId', requireAuth, async (req, res) => {
-  try {
-    const { chatId, messageId } = req.params;
+app.put(
+  '/api/chats/:chatId/messages/:messageId',
+  requireAuth,
+  async (req, res) => {
+    try {
+      const { chatId, messageId } = req.params;
 
-    if (!/^\d+$/.test(chatId) || !/^\d+$/.test(messageId)) {
-      return res.status(400).json({ error: 'Некорректный ID' });
-    }
+      if (!/^\d+$/.test(chatId) || !/^\d+$/.test(messageId)) {
+        return res.status(400).json({
+          error: 'Некорректный ID'
+        });
+      }
 
-    const content = String(req.body.content || '').trim();
+      const content = String(req.body.content || '').trim();
 
-    if (!content || content.length > 2000) {
-      return res.status(400).json({
-        error: 'Сообщение должно содержать от 1 до 2000 символов'
+      if (!content || content.length > 2000) {
+        return res.status(400).json({
+          error: 'Сообщение должно содержать от 1 до 2000 символов'
+        });
+      }
+
+      const chat = await getChatForUser(
+        chatId,
+        req.session.user.id
+      );
+
+      if (!chat) {
+        return res.status(404).json({
+          error: 'Чат не найден'
+        });
+      }
+
+      const otherId = String(
+        String(chat.user1_id) === String(req.session.user.id)
+          ? chat.user2_id
+          : chat.user1_id
+      );
+
+      if (await isBlocked(req.session.user.id, otherId)) {
+        return res.status(403).json({
+          error: 'Чат недоступен'
+        });
+      }
+
+      const result = await pool.query(
+        `UPDATE messages
+         SET content = $1, edited_at = NOW()
+         WHERE id = $2
+           AND conversation_id = $3
+           AND sender_id = $4
+           AND deleted_at IS NULL
+         RETURNING id, content, created_at, edited_at, sender_id`,
+        [content, messageId, chatId, req.session.user.id]
+      );
+
+      if (!result.rows[0]) {
+        return res.status(404).json({
+          error: 'Сообщение не найдено или вы не можете его редактировать'
+        });
+      }
+
+      res.json({
+        message: 'Сообщение изменено',
+        updatedMessage: result.rows[0]
+      });
+    } catch (error) {
+      console.error(error);
+
+      res.status(500).json({
+        error: 'Не удалось изменить сообщение'
       });
     }
-
-    const chat = await getChatForUser(chatId, req.session.user.id);
-    if (!chat) {
-      return res.status(404).json({ error: 'Чат не найден' });
-    }
-
-    const otherId = String(
-      String(chat.user1_id) === String(req.session.user.id)
-        ? chat.user2_id : chat.user1_id
-    );
-
-    if (await isBlocked(req.session.user.id, otherId)) {
-      return res.status(403).json({ error: 'Чат недоступен' });
-    }
-
-    const result = await pool.query(
-      `UPDATE messages
-       SET content = $1, edited_at = NOW()
-       WHERE id = $2 AND conversation_id = $3
-         AND sender_id = $4 AND deleted_at IS NULL
-       RETURNING id, content, created_at, edited_at, sender_id`,
-      [content, messageId, chatId, req.session.user.id]
-    );
-
-    if (!result.rows[0]) {
-      return res.status(404).json({
-        error: 'Сообщение не найдено или вы не можете его редактировать'
-      });
-    }
-
-    res.json({
-      message: 'Сообщение изменено',
-      updatedMessage: result.rows[0]
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Не удалось изменить сообщение' });
   }
-});
+);
 
 // DELETE MESSAGE
 
-app.delete('/api/chats/:chatId/messages/:messageId', requireAuth, async (req, res) => {
-  try {
-    const { chatId, messageId } = req.params;
+app.delete(
+  '/api/chats/:chatId/messages/:messageId',
+  requireAuth,
+  async (req, res) => {
+    try {
+      const { chatId, messageId } = req.params;
 
-    if (!/^\d+$/.test(chatId) || !/^\d+$/.test(messageId)) {
-      return res.status(400).json({ error: 'Некорректный ID' });
-    }
+      if (!/^\d+$/.test(chatId) || !/^\d+$/.test(messageId)) {
+        return res.status(400).json({
+          error: 'Некорректный ID'
+        });
+      }
 
-    const chat = await getChatForUser(chatId, req.session.user.id);
-    if (!chat) {
-      return res.status(404).json({ error: 'Чат не найден' });
-    }
+      const chat = await getChatForUser(
+        chatId,
+        req.session.user.id
+      );
 
-    const result = await pool.query(
-      `UPDATE messages
-       SET deleted_at = NOW()
-       WHERE id = $1 AND conversation_id = $2
-         AND sender_id = $3 AND deleted_at IS NULL
-       RETURNING id`,
-      [messageId, chatId, req.session.user.id]
-    );
+      if (!chat) {
+        return res.status(404).json({
+          error: 'Чат не найден'
+        });
+      }
 
-    if (!result.rows[0]) {
-      return res.status(404).json({
-        error: 'Сообщение не найдено или уже удалено'
+      const result = await pool.query(
+        `UPDATE messages
+         SET deleted_at = NOW()
+         WHERE id = $1
+           AND conversation_id = $2
+           AND sender_id = $3
+           AND deleted_at IS NULL
+         RETURNING id`,
+        [messageId, chatId, req.session.user.id]
+      );
+
+      if (!result.rows[0]) {
+        return res.status(404).json({
+          error: 'Сообщение не найдено или уже удалено'
+        });
+      }
+
+      res.json({
+        message: 'Сообщение удалено'
+      });
+    } catch (error) {
+      console.error(error);
+
+      res.status(500).json({
+        error: 'Не удалось удалить сообщение'
       });
     }
-
-    res.json({ message: 'Сообщение удалено' });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Не удалось удалить сообщение' });
   }
-});
+);
 
 // HEALTH CHECK
 
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT 1');
-    res.json({ status: 'NOVAGRAM online' });
+
+    res.json({
+      status: 'NOVAGRAM online'
+    });
   } catch (error) {
     console.error(error);
-    res.status(503).json({ status: 'Database unavailable' });
+
+    res.status(503).json({
+      status: 'Database unavailable'
+    });
   }
 });
+
+// START SERVER
 
 app.listen(PORT, () => {
   console.log(`NOVAGRAM started on port ${PORT}`);
