@@ -6,702 +6,984 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#080b16">
 <title>NOVAGRAM — Messenger</title>
-
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 
-*{box-sizing:border-box;margin:0;padding:0}
-body{min-height:100vh;background:#080b16;color:#fff;font-family:Manrope,sans-serif;padding:20px}
+:root {
+  --bg:#080b16;
+  --panel:#101626;
+  --panel2:#151e31;
+  --line:#222e45;
+  --text:#edf3ff;
+  --muted:#8795ad;
+  --blue:#398bff;
+  --blue2:#1765d1;
+  --green:#37c995;
+  --red:#ff647c;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Manrope,Arial,sans-serif;min-height:100vh;
+}
 button,input,textarea{font:inherit}
 button{cursor:pointer}
-.background{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 20% 20%,#1748a52b,transparent 35%),radial-gradient(circle at 80% 80%,#243d9a25,transparent 35%)}
 .hidden{display:none!important}
-.container{width:100%;max-width:430px;position:relative;z-index:1;margin:40px auto}
-.logo{text-align:center;font-size:34px;font-weight:800;letter-spacing:5px;margin-bottom:12px}
-.logo span,.small-logo span{color:#5385ff}
-.subtitle{text-align:center;color:#8791a8;font-size:13px;margin-bottom:35px}
-.panel{background:#111625;border:1px solid #252e45;border-radius:25px;padding:28px;box-shadow:0 25px 80px #0007;animation:appear .4s ease}
-@keyframes appear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-h2{font-size:23px;margin-bottom:8px}
-.description{color:#8993a9;font-size:13px;margin-bottom:25px}
-label{display:block;font-size:12px;color:#aab4ca;margin-bottom:8px}
-input{width:100%;padding:15px;background:#0a1020;border:1px solid #29334c;border-radius:12px;outline:none;color:white;font-size:14px;margin-bottom:18px}
-input:focus,textarea:focus{border-color:#5485ff}
-.main-button{width:100%;padding:15px;border:0;border-radius:12px;background:linear-gradient(110deg,#3975f6,#6558ed);color:white;font-weight:800;font-size:14px}
-.switch{text-align:center;color:#8993a9;font-size:13px;margin-top:22px}
-.switch button{background:none;border:0;color:#6794ff;font-weight:700}
-.message{font-size:12px;margin-top:15px;text-align:center;min-height:18px;color:#ff7777}
-.footer{color:#566079;font-size:11px;text-align:center;margin-top:22px}
-
-/* APP */
-.dashboard{width:100%;max-width:1050px;margin:15px auto;position:relative;z-index:1}
-.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
-.small-logo{font-size:23px;font-weight:800;letter-spacing:3px}
-.online-status{color:#55d69a;font-size:11px;font-weight:700}
-.app-layout{display:grid;grid-template-columns:340px 1fr;gap:16px;min-height:620px}
-.sidebar,.chat-window{background:#111625;border:1px solid #252e45;border-radius:20px;overflow:hidden}
-.sidebar{padding:20px}
-.sidebar-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
-.sidebar-heading h2{font-size:20px}
-.account-name{color:#8791a8;font-size:11px}
-.search-input{margin-bottom:12px}
-.section-label{color:#71809c;font-size:10px;font-weight:800;letter-spacing:1.5px;margin:20px 0 10px}
-.user-result,.chat-item{display:flex;align-items:center;gap:11px;width:100%;padding:12px;border:1px solid transparent;background:transparent;color:white;text-align:left;border-radius:13px;margin-bottom:5px}
-.user-result:hover,.chat-item:hover{background:#1a2338}
-.chat-item.active{background:#1c2b4d;border-color:#355a9e}
-.avatar{width:43px;height:43px;min-width:43px;border-radius:14px;background:linear-gradient(135deg,#3975f6,#7556ed);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800}
-.user-info{min-width:0;flex:1}
-.user-info strong{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.user-info small{display:block;color:#8791a8;font-size:11px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.empty-list{color:#78839a;font-size:12px;text-align:center;padding:18px 5px;line-height:1.6}
-.logout{width:100%;margin-top:12px;background:#291a27;color:#ff8296;border:1px solid #512b40;padding:12px;border-radius:11px}
-.profile-button{width:100%;display:flex;align-items:center;gap:12px;padding:12px;background:#17223a;border:1px solid #2c4168;color:white;border-radius:13px;text-align:left;margin-bottom:15px}
-.profile-button .avatar{width:38px;height:38px;min-width:38px}
-.profile-button small{display:block;color:#8791a8;font-size:10px;margin-top:3px}
-
-/* CHAT */
-.chat-window{display:flex;flex-direction:column;min-height:620px}
-.chat-header{padding:17px 20px;border-bottom:1px solid #252e45;display:flex;align-items:center;gap:12px;min-height:76px}
-.chat-header h3{font-size:14px}
-.chat-header p{color:#55d69a;font-size:10px;margin-top:4px}
-.chat-placeholder{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:25px;color:#7c879e;font-size:13px;line-height:1.8}
-.placeholder-icon{font-size:42px;margin-bottom:12px}
-.messages{flex:1;padding:20px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;max-height:460px;min-height:350px}
-.bubble{max-width:78%;padding:11px 14px;border-radius:15px;background:#202a40;align-self:flex-start;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
-.bubble.mine{align-self:flex-end;background:linear-gradient(120deg,#326ee9,#594ee0)}
-.bubble small{display:block;color:#c3d0ee;opacity:.7;font-size:9px;text-align:right;margin-top:5px}
-.send-area{display:flex;gap:10px;padding:15px;border-top:1px solid #252e45}
-.send-area textarea{flex:1;min-width:0;resize:none;height:46px;max-height:100px;padding:13px;background:#0a1020;border:1px solid #29334c;border-radius:12px;outline:none;color:white;font-size:13px}
-.send-button{width:48px;min-width:48px;border:0;border-radius:12px;color:white;background:linear-gradient(110deg,#3975f6,#6558ed);font-size:20px}
-.chat-error{color:#ff8888;font-size:11px;padding:0 15px 10px}
-.profile-open{margin-left:auto;background:#1a2742;border:1px solid #344d7b;color:#9bbaff;border-radius:10px;padding:9px 12px;font-size:11px}
-
-/* PROFILE MODAL */
-.modal-backdrop{position:fixed;inset:0;background:#000b;z-index:10;display:flex;align-items:center;justify-content:center;padding:18px}
-.profile-modal{width:100%;max-width:390px;background:#111625;border:1px solid #2b3854;border-radius:23px;padding:25px;box-shadow:0 25px 80px #0009;animation:appear .25s ease}
-.modal-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
-.modal-top h2{font-size:20px;margin:0}
-.close-button{width:34px;height:34px;border-radius:10px;border:1px solid #34405b;background:#1b2438;color:#fff;font-size:20px}
-.profile-center{text-align:center;margin-bottom:24px}
-.big-avatar{width:92px;height:92px;border-radius:28px;margin:0 auto 15px;background:linear-gradient(135deg,#3975f6,#7556ed);display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800;box-shadow:0 10px 35px #3975f644}
-.profile-center h2{font-size:21px;margin-bottom:5px}
-.profile-center p{font-size:12px;color:#8290aa}
-.profile-bio{background:#0b1222;border:1px solid #26334d;border-radius:13px;padding:15px;margin-bottom:20px;color:#c4cde0;font-size:13px;line-height:1.6;overflow-wrap:anywhere;min-height:55px}
-.profile-meta{font-size:11px;color:#74819b;text-align:center;margin-bottom:18px}
-.modal-actions{display:flex;gap:10px}
-.modal-actions button{flex:1}
-.secondary-button{padding:14px;border:1px solid #34415d;border-radius:12px;background:#1a2337;color:#dce5ff;font-weight:700}
-.profile-error{font-size:12px;color:#ff8888;text-align:center;margin-top:12px;min-height:16px}
-
-@media(max-width:700px){
-body{padding:10px}
-.dashboard{margin:5px auto}
-.app-layout{grid-template-columns:1fr;gap:12px}
-.sidebar{padding:15px}
-.chat-window{min-height:500px}
-.messages{min-height:280px;max-height:400px}
-.chat-placeholder{min-height:300px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.verified{color:#3994ff;font-weight:900;margin-left:4px}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:4px 8px;border-radius:20px;
+  background:#1b3558;color:#75b5ff;font-size:10px;font-weight:800;
+}
+.auth{
+  min-height:100vh;display:grid;place-items:center;padding:20px;
+  background:radial-gradient(circle at 50% 20%,#142c51 0,transparent 40%),var(--bg);
+}
+.auth-card{
+  width:min(420px,100%);background:var(--panel);
+  border:1px solid var(--line);border-radius:24px;padding:30px;
+  box-shadow:0 25px 90px #0007;
+}
+.logo{font-size:25px;font-weight:900;letter-spacing:2px}
+.logo span{color:var(--blue)}
+.auth-card h2{margin:24px 0 6px;font-size:24px}
+.field{display:flex;flex-direction:column;gap:7px;margin:15px 0}
+.field label{font-size:12px;color:var(--muted);font-weight:700}
+.field input,.field textarea,.search{
+  width:100%;border:1px solid var(--line);outline:none;
+  background:#0b1120;color:var(--text);border-radius:12px;padding:13px;
+}
+.field input:focus,.field textarea:focus,.search:focus{border-color:var(--blue)}
+.field textarea{resize:vertical;min-height:85px}
+.btn{
+  border:0;border-radius:11px;padding:12px 16px;
+  background:var(--blue);color:white;font-weight:800;
+  transition:.2s;
+}
+.btn:hover{background:var(--blue2)}
+.btn.secondary{background:var(--panel2);border:1px solid var(--line)}
+.btn.danger{background:#572536;color:#ff9bad}
+.btn.success{background:#174b3e;color:#79e2bd}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.full{width:100%}
+.linkbtn{background:none;border:0;color:#6daeff;font-weight:700;padding:10px}
+.auth-error{color:#ff8294;font-size:13px;min-height:18px;margin-top:8px}
+.app{height:100vh;display:grid;grid-template-columns:330px 1fr;overflow:hidden}
+.sidebar{
+  background:var(--panel);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;min-width:0;
+}
+.side-head{padding:20px;border-bottom:1px solid var(--line)}
+.brand-row{display:flex;justify-content:space-between;align-items:center}
+.icon-btn{
+  border:1px solid var(--line);background:var(--panel2);
+  color:var(--text);border-radius:10px;padding:9px 11px;
+}
+.me-card{
+  margin-top:18px;padding:12px;background:#0b1221;
+  border:1px solid var(--line);border-radius:14px;
+  display:flex;align-items:center;gap:11px;
+}
+.avatar{
+  width:43px;height:43px;border-radius:50%;
+  display:grid;place-items:center;flex-shrink:0;
+  background:linear-gradient(135deg,#2879eb,#704ce5);
+  font-weight:900;font-size:17px;color:white;
+}
+.avatar.big{width:72px;height:72px;font-size:26px}
+.me-info{min-width:0;flex:1}
+.me-info strong{display:block;overflow:hidden;text-overflow:ellipsis}
+.me-info small{color:var(--muted)}
+.side-actions{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}
+.side-actions button{font-size:11px;padding:8px 10px}
+.search-wrap{padding:13px 15px}
+.chat-list{overflow:auto;flex:1}
+.chat-item{
+  width:100%;border:0;border-bottom:1px solid #1c2639;
+  background:transparent;color:var(--text);padding:14px 16px;
+  display:flex;align-items:center;gap:11px;text-align:left;
+}
+.chat-item:hover,.chat-item.active{background:#19243a}
+.chat-preview{min-width:0;flex:1}
+.chat-preview strong{font-size:13px}
+.chat-preview p{
+  margin:4px 0 0;color:var(--muted);font-size:11px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.empty{padding:25px;text-align:center;color:var(--muted);font-size:13px}
+.main{min-width:0;display:flex;flex-direction:column;background:#0b1020}
+.welcome{
+  height:100%;display:grid;place-items:center;text-align:center;padding:30px;
+}
+.welcome h1{font-size:34px;letter-spacing:3px;margin:0}
+.welcome h1 span{color:var(--blue)}
+.welcome p{color:var(--muted)}
+.chat-view{display:flex;flex-direction:column;height:100%;min-height:0}
+.chat-head{
+  padding:15px 20px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:12px;background:var(--panel);
+}
+.chat-head-info{flex:1;min-width:0}
+.chat-head-info strong{display:block}
+.chat-head-info small{color:var(--muted)}
+.messages{
+  flex:1;overflow:auto;padding:22px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.message{
+  max-width:min(75%,520px);padding:11px 14px;
+  border-radius:15px;background:#19243a;align-self:flex-start;
+  overflow-wrap:anywhere;
+}
+.message.mine{
+  align-self:flex-end;background:#174d91;border-bottom-right-radius:4px;
+}
+.message:not(.mine){border-bottom-left-radius:4px}
+.message-text{font-size:13px;line-height:1.55;white-space:pre-wrap}
+.message-meta{
+  display:flex;justify-content:flex-end;gap:7px;
+  color:#b5c5dc;font-size:10px;margin-top:5px;
+}
+.ticks{font-weight:900;letter-spacing:-2px}
+.ticks.read{color:#65c0ff}
+.composer{
+  padding:13px 16px;border-top:1px solid var(--line);
+  display:flex;gap:9px;background:var(--panel);
+}
+.composer input{
+  flex:1;min-width:0;background:#0b1120;border:1px solid var(--line);
+  color:var(--text);border-radius:12px;padding:13px;outline:none;
+}
+.composer input:focus{border-color:var(--blue)}
+.content-page{height:100%;overflow:auto;padding:25px}
+.page-title{font-size:24px;margin:0 0 6px}
+.page-sub{font-size:13px;color:var(--muted);margin:0 0 22px}
+.card{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:16px;padding:17px;margin-bottom:13px;
+}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stat strong{display:block;font-size:26px;margin-top:8px}
+.stat span{font-size:11px;color:var(--muted)}
+.user-row{
+  display:flex;align-items:center;gap:12px;padding:12px 0;
+  border-bottom:1px solid var(--line);
+}
+.user-row:last-child{border:0}
+.user-row-info{flex:1;min-width:0}
+.user-row-info strong{display:block;font-size:13px}
+.user-row-info small{color:var(--muted)}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.row-actions button{font-size:11px;padding:8px}
+.profile-top{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.profile-top h2{margin:0 0 5px}
+.profile-bio{white-space:pre-wrap;color:#c1cce0;font-size:13px}
+.team-role{font-size:10px;font-weight:800;color:#82baff}
+.notice{
+  border:1px solid #28466d;background:#11223b;color:#a8d0ff;
+  border-radius:12px;padding:12px;font-size:12px;margin:12px 0;
+}
+.mobile-back{display:none}
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:#1c2b43;border:1px solid #344966;color:white;
+  padding:12px 18px;border-radius:12px;z-index:20;
+  box-shadow:0 10px 40px #0008;font-size:13px;
+}
+@media(max-width:720px){
+  .app{grid-template-columns:1fr}
+  .sidebar{height:100vh}
+  .main{display:none;height:100vh}
+  .app.chat-open .sidebar{display:none}
+  .app.chat-open .main{display:flex}
+  .mobile-back{display:block}
+  .stats{grid-template-columns:1fr 1fr}
+  .content-page{padding:17px}
+  .message{max-width:88%}
+  .chat-head{padding:12px}
 }
 </style>
 </head>
-
 <body>
-<div class="background"></div>
 
-<main class="container" id="authScreen">
-  <div class="logo">NOVA<span>GRAM</span></div>
-  <div class="subtitle">Твоя связь. Твои люди. Твой мир.</div>
-  <section class="panel">
-    <div id="loginForm">
-      <h2>С возвращением</h2>
-      <p class="description">Войди в свой аккаунт NOVAGRAM</p>
-      <form id="login">
-        <label for="loginUsername">Имя пользователя</label>
-        <input id="loginUsername" name="username" placeholder="Например, nova123" autocomplete="username" required>
-        <label for="loginPassword">Пароль</label>
-        <input id="loginPassword" name="password" type="password" placeholder="Твой пароль" autocomplete="current-password" required>
-        <button class="main-button" type="submit">Войти в NOVAGRAM</button>
-      </form>
-      <div class="switch">Нет аккаунта? <button id="showRegister" type="button">Создать аккаунт</button></div>
-    </div>
-
-    <div id="registerForm" class="hidden">
-      <h2>Создать аккаунт</h2>
-      <p class="description">Присоединяйся к NOVAGRAM</p>
-      <form id="register">
-        <label for="registerUsername">Имя пользователя</label>
-        <input id="registerUsername" name="username" placeholder="От 3 до 24 символов" autocomplete="username" required>
-        <label for="registerPassword">Пароль</label>
-        <input id="registerPassword" name="password" type="password" placeholder="Минимум 8 символов" autocomplete="new-password" required>
-        <button class="main-button" type="submit">Зарегистрироваться</button>
-      </form>
-      <div class="switch">Уже есть аккаунт? <button id="showLogin" type="button">Войти</button></div>
-    </div>
-    <div class="message" id="message" role="status"></div>
-  </section>
-  <div class="footer">NOVAGRAM © 2026</div>
-</main>
-
-<main class="dashboard hidden" id="dashboard">
-  <div class="topbar">
-    <div class="small-logo">NOVA<span>GRAM</span></div>
-    <div class="online-status">● ONLINE</div>
-  </div>
-
-  <div class="app-layout">
-    <aside class="sidebar">
-      <div class="sidebar-heading">
-        <h2>Сообщения</h2>
-        <span class="account-name" id="accountName"></span>
+<section class="auth" id="auth">
+  <div class="auth-card">
+    <div class="logo">NOVA<span>GRAM</span></div>
+    <h2 id="authTitle">Добро пожаловать</h2>
+    <p class="muted small" id="authSubtitle">Войдите в свой аккаунт NOVAGRAM</p>
+    <form id="authForm">
+      <div class="field">
+        <label>ЛОГИН</label>
+        <input id="authUsername" autocomplete="username" minlength="3" maxlength="24" required>
       </div>
-
-      <button class="profile-button" id="myProfileButton">
-        <div class="avatar" id="myAvatar">N</div>
-        <div>
-          <strong id="myDisplayName">Мой профиль</strong>
-          <small id="myUsername">@username · Мой профиль</small>
-        </div>
-        <span style="margin-left:auto;color:#83a8ff">›</span>
-      </button>
-
-      <input class="search-input" id="userSearch" type="search" placeholder="Найти пользователя..." autocomplete="off">
-      <div id="searchResults"></div>
-
-      <div class="section-label">МОИ ЧАТЫ</div>
-      <div id="chatList"><div class="empty-list">Загружаем чаты...</div></div>
-
-      <button class="logout" id="logout">Выйти из аккаунта</button>
-    </aside>
-
-    <section class="chat-window">
-      <div id="chatPlaceholder" class="chat-placeholder">
-        <div>
-          <div class="placeholder-icon">✉️</div>
-          <strong>Добро пожаловать в NOVAGRAM</strong>
-          <p>Найди пользователя и начни переписку.</p>
-        </div>
+      <div class="field">
+        <label>ПАРОЛЬ</label>
+        <input id="authPassword" type="password" autocomplete="current-password" minlength="8" required>
       </div>
-
-      <div id="activeChat" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
-        <div class="chat-header">
-          <div class="avatar" id="chatAvatar">N</div>
-          <div style="min-width:0">
-            <h3 id="chatUsername">Пользователь</h3>
-            <p>● Личный чат</p>
-          </div>
-          <button class="profile-open" id="chatProfileButton">Профиль</button>
-        </div>
-
-        <div class="messages" id="messages"><div class="empty-list">Загружаем сообщения...</div></div>
-        <div class="chat-error" id="chatError"></div>
-
-        <form class="send-area" id="sendForm">
-          <textarea id="messageInput" maxlength="2000" placeholder="Написать сообщение..." required></textarea>
-          <button class="send-button" type="submit" aria-label="Отправить">➤</button>
-        </form>
-      </div>
-    </section>
-  </div>
-  <div class="footer">NOVAGRAM © 2026</div>
-</main>
-
-<!-- PROFILE MODAL -->
-<div class="modal-backdrop hidden" id="profileBackdrop">
-  <section class="profile-modal">
-    <div class="modal-top">
-      <h2 id="profileModalTitle">Профиль</h2>
-      <button class="close-button" id="closeProfile">×</button>
-    </div>
-
-    <div id="profileView">
-      <div class="profile-center">
-        <div class="big-avatar" id="profileAvatar">N</div>
-        <h2 id="profileDisplayName">Пользователь</h2>
-        <p id="profileUsername">@username</p>
-      </div>
-      <div class="profile-bio" id="profileBio">Пользователь пока ничего не рассказал о себе.</div>
-      <div class="profile-meta" id="profileCreated"></div>
-      <div class="modal-actions">
-        <button class="secondary-button" id="editProfileButton">Редактировать</button>
-      </div>
-    </div>
-
-    <form id="profileEdit" class="hidden">
-      <label for="editDisplayName">Отображаемое имя</label>
-      <input id="editDisplayName" maxlength="40" placeholder="Как тебя называть?" required>
-      <label for="editBio">О себе</label>
-      <textarea id="editBio" maxlength="160" placeholder="Расскажи немного о себе..." style="width:100%;height:105px;resize:none;padding:13px;background:#0a1020;border:1px solid #29334c;border-radius:12px;color:white;outline:none;margin-bottom:18px"></textarea>
-      <div style="color:#74819b;font-size:10px;text-align:right;margin-top:-12px;margin-bottom:16px"><span id="bioCount">0</span>/160</div>
-      <button class="main-button" type="submit" id="saveProfileButton">Сохранить изменения</button>
-      <div class="profile-error" id="profileError"></div>
+      <button class="btn full" id="authSubmit">Войти</button>
     </form>
-  </section>
+    <div class="auth-error" id="authError"></div>
+    <button class="linkbtn full" id="authSwitch">Нет аккаунта? Зарегистрироваться</button>
+  </div>
+</section>
+
+<div class="app hidden" id="app">
+  <aside class="sidebar">
+    <div class="side-head">
+      <div class="brand-row">
+        <div class="logo">NOVA<span>GRAM</span></div>
+        <button class="icon-btn" id="refreshChats" title="Обновить">↻</button>
+      </div>
+      <div class="me-card">
+        <div class="avatar" id="myAvatar">N</div>
+        <div class="me-info">
+          <strong id="myName">Пользователь</strong>
+          <small id="myUsername">@user</small>
+        </div>
+        <button class="icon-btn" id="myProfileBtn">⚙</button>
+      </div>
+      <div class="side-actions">
+        <button class="btn secondary" id="teamBtn">Команда</button>
+        <button class="btn secondary hidden" id="adminBtn">Админка</button>
+        <button class="btn secondary hidden" id="helperBtn">Помощник</button>
+        <button class="btn secondary" id="newChatBtn">+ Новый чат</button>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <input class="search" id="chatSearch" placeholder="Поиск по чатам...">
+    </div>
+    <div class="chat-list" id="chatList">
+      <div class="empty">Загрузка чатов...</div>
+    </div>
+    <div style="padding:12px 15px;border-top:1px solid var(--line)">
+      <button class="btn secondary full" id="logoutBtn">Выйти из аккаунта</button>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="welcome" id="welcome">
+      <div>
+        <h1>NOVA<span>GRAM</span></h1>
+        <p>Твои разговоры. Твоё пространство.</p>
+        <button class="btn" id="welcomeNewChat">Начать общение</button>
+      </div>
+    </div>
+
+    <section class="chat-view hidden" id="chatView">
+      <header class="chat-head">
+        <button class="icon-btn mobile-back" id="backBtn">←</button>
+        <div class="avatar" id="chatAvatar">?</div>
+        <div class="chat-head-info">
+          <strong id="chatName">Пользователь</strong>
+          <small id="chatUsername">@user</small>
+        </div>
+        <button class="btn secondary" id="openChatProfile">Профиль</button>
+      </header>
+      <div class="messages" id="messages"></div>
+      <form class="composer" id="messageForm">
+        <input id="messageInput" maxlength="2000" placeholder="Написать сообщение..." autocomplete="off">
+        <button class="btn">Отправить</button>
+      </form>
+    </section>
+
+    <section class="content-page hidden" id="page"></section>
+  </main>
 </div>
+
+<div id="toast" class="toast hidden"></div>
 
 <script>
 const $ = id => document.getElementById(id);
-
-const authScreen = $('authScreen');
-const dashboard = $('dashboard');
-const message = $('message');
-
-let currentUser = null;
-let currentChatId = null;
-let currentChatUserId = null;
-let searchTimer = null;
+let me = null;
+let isRegister = false;
+let chats = [];
+let currentChat = null;
+let currentMessages = [];
 let messageTimer = null;
-let chatRefreshTimer = null;
-let loadingMessages = false;
-let profileMode = 'view';
-let viewedProfile = null;
+let chatTimer = null;
+let pageMode = 'chat';
+let toastTimer = null;
+
+async function api(url, options = {}) {
+  const response = await fetch('/api' + url, {
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    },
+    ...options
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.error || 'Ошибка запроса');
+  }
+
+  return data;
+}
+
+function toast(message) {
+  $('toast').textContent = message;
+  $('toast').classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.add('hidden'), 2800);
+}
 
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
   })[char]);
 }
 
-function initial(name) {
-  return String(name || '?').trim().charAt(0).toUpperCase() || '?';
-}
-
-function showMessage(text, success = false) {
-  message.style.color = success ? '#55d69a' : '#ff7777';
-  message.textContent = text;
-}
-
-async function api(url, data, method) {
-  const options = {
-    method: method || (data !== undefined ? 'POST' : 'GET'),
-    credentials: 'same-origin',
-    headers: data !== undefined ? {'Content-Type':'application/json'} : {}
-  };
-
-  if (data !== undefined) options.body = JSON.stringify(data);
-
-  const response = await fetch(url, options);
-  let result;
-
-  try { result = await response.json(); }
-  catch { throw new Error('Сервер вернул некорректный ответ'); }
-
-  if (!response.ok) throw new Error(result.error || 'Произошла ошибка');
-  return result;
-}
-
-/* AUTH */
-
-function showDashboard(user) {
-  currentUser = user;
-  authScreen.classList.add('hidden');
-  dashboard.classList.remove('hidden');
-  updateMyProfilePreview();
-  loadChats();
-
-  clearInterval(chatRefreshTimer);
-  chatRefreshTimer = setInterval(loadChats, 10000);
-}
-
-function updateMyProfilePreview() {
-  if (!currentUser) return;
-  $('accountName').textContent = '@' + currentUser.username;
-  $('myDisplayName').textContent = currentUser.display_name || currentUser.username;
-  $('myUsername').textContent = '@' + currentUser.username + ' · Мой профиль';
-  $('myAvatar').textContent = initial(currentUser.display_name || currentUser.username);
-}
-
-$('showRegister').onclick = () => {
-  $('loginForm').classList.add('hidden');
-  $('registerForm').classList.remove('hidden');
-  showMessage('');
-};
-
-$('showLogin').onclick = () => {
-  $('registerForm').classList.add('hidden');
-  $('loginForm').classList.remove('hidden');
-  showMessage('');
-};
-
-$('login').addEventListener('submit', async event => {
-  event.preventDefault();
-  const button = $('login').querySelector('button');
-  button.disabled = true;
-  button.textContent = 'Входим...';
-
-  try {
-    const result = await api('/api/login', {
-      username: $('loginUsername').value.trim(),
-      password: $('loginPassword').value
-    });
-    showDashboard(result.user);
-  } catch (error) {
-    showMessage(error.message);
-  } finally {
-    button.disabled = false;
-    button.textContent = 'Войти в NOVAGRAM';
-  }
-});
-
-$('register').addEventListener('submit', async event => {
-  event.preventDefault();
-  const button = $('register').querySelector('button');
-  button.disabled = true;
-  button.textContent = 'Создаём аккаунт...';
-
-  try {
-    const result = await api('/api/register', {
-      username: $('registerUsername').value.trim(),
-      password: $('registerPassword').value
-    });
-    showDashboard(result.user);
-  } catch (error) {
-    showMessage(error.message);
-  } finally {
-    button.disabled = false;
-    button.textContent = 'Зарегистрироваться';
-  }
-});
-
-/* PROFILE */
-
-function openProfileModal() {
-  $('profileBackdrop').classList.remove('hidden');
-  $('profileError').textContent = '';
-}
-
-function closeProfileModal() {
-  $('profileBackdrop').classList.add('hidden');
-}
-
-function showProfileView(user) {
-  profileMode = 'view';
-  viewedProfile = user;
-  $('profileModalTitle').textContent = 'Профиль пользователя';
-  $('profileView').classList.remove('hidden');
-  $('profileEdit').classList.add('hidden');
-
-  $('profileAvatar').textContent = initial(user.display_name || user.username);
-  $('profileDisplayName').textContent = user.display_name || user.username;
-  $('profileUsername').textContent = '@' + user.username;
-  $('profileBio').textContent = user.bio || 'Пользователь пока ничего не рассказал о себе.';
-
-  $('profileCreated').textContent = user.created_at
-    ? 'В NOVAGRAM с ' + new Date(user.created_at).toLocaleDateString('ru-RU')
+function verifiedMark(user) {
+  return user && user.is_verified
+    ? '<span class="verified" title="Подтверждённый аккаунт">✓</span>'
     : '';
-
-  const ownProfile = String(user.id) === String(currentUser.id);
-  $('editProfileButton').classList.toggle('hidden', !ownProfile);
 }
 
-async function openMyProfile() {
+function roleName(role) {
+  return ({
+    owner:'Владелец',
+    admin:'Администратор',
+    helper:'Помощник',
+    user:'Пользователь'
+  })[role] || 'Пользователь';
+}
+
+function roleBadge(role) {
+  return `<span class="badge">${escapeHTML(roleName(role))}</span>`;
+}
+
+function canManage() {
+  return me && ['owner','admin'].includes(me.role);
+}
+
+function showAuth() {
+  $('auth').classList.remove('hidden');
+  $('app').classList.add('hidden');
+}
+
+function showApp() {
+  $('auth').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('myName').textContent = me.display_name || me.username;
+  $('myUsername').textContent = '@' + me.username;
+  $('myAvatar').textContent = (me.display_name || me.username || 'N')[0].toUpperCase();
+  $('adminBtn').classList.toggle('hidden', !canManage());
+  $('helperBtn').classList.toggle('hidden', !me || !['owner','admin','helper'].includes(me.role));
+  loadChats();
+  startPolling();
+}
+
+async function init() {
   try {
-    const result = await api('/api/me');
-    currentUser = result.user;
-    updateMyProfilePreview();
-    showProfileView(currentUser);
-    openProfileModal();
-  } catch (error) {
-    alert(error.message);
+    const data = await api('/me');
+    me = data.user;
+    showApp();
+  } catch {
+    showAuth();
   }
 }
 
-async function openUserProfile(userId) {
-  try {
-    const result = await api('/api/users/' + encodeURIComponent(userId));
-    showProfileView(result.user);
-    openProfileModal();
-  } catch (error) {
-    alert(error.message);
-  }
-}
-
-$('myProfileButton').onclick = openMyProfile;
-$('chatProfileButton').onclick = () => {
-  if (currentChatUserId) openUserProfile(currentChatUserId);
-};
-
-$('closeProfile').onclick = closeProfileModal;
-
-$('profileBackdrop').addEventListener('click', event => {
-  if (event.target === $('profileBackdrop')) closeProfileModal();
+$('authSwitch').addEventListener('click', () => {
+  isRegister = !isRegister;
+  $('authTitle').textContent = isRegister ? 'Создать аккаунт' : 'Добро пожаловать';
+  $('authSubtitle').textContent = isRegister
+    ? 'Присоединяйтесь к NOVAGRAM'
+    : 'Войдите в свой аккаунт NOVAGRAM';
+  $('authSubmit').textContent = isRegister ? 'Зарегистрироваться' : 'Войти';
+  $('authSwitch').textContent = isRegister
+    ? 'Уже есть аккаунт? Войти'
+    : 'Нет аккаунта? Зарегистрироваться';
+  $('authPassword').value = '';
+  $('authError').textContent = '';
 });
 
-$('editProfileButton').onclick = () => {
-  profileMode = 'edit';
-  $('profileModalTitle').textContent = 'Редактировать профиль';
-  $('profileView').classList.add('hidden');
-  $('profileEdit').classList.remove('hidden');
-  $('editDisplayName').value = currentUser.display_name || currentUser.username;
-  $('editBio').value = currentUser.bio || '';
-  $('bioCount').textContent = $('editBio').value.length;
-};
-
-$('editBio').addEventListener('input', () => {
-  $('bioCount').textContent = $('editBio').value.length;
-});
-
-$('profileEdit').addEventListener('submit', async event => {
+$('authForm').addEventListener('submit', async event => {
   event.preventDefault();
-  const button = $('saveProfileButton');
-  button.disabled = true;
-  button.textContent = 'Сохраняем...';
-  $('profileError').textContent = '';
+  $('authError').textContent = '';
+  const username = $('authUsername').value.trim();
+  const password = $('authPassword').value;
 
   try {
-    const result = await api('/api/profile', {
-      displayName: $('editDisplayName').value.trim(),
-      bio: $('editBio').value.trim()
-    }, 'PUT');
-
-    currentUser = result.user;
-    updateMyProfilePreview();
-    showProfileView(currentUser);
-    await loadChats();
+    const data = await api(isRegister ? '/register' : '/login', {
+      method:'POST',
+      body:JSON.stringify({username,password})
+    });
+    me = data.user;
+    showApp();
+    toast(data.message || 'Готово!');
   } catch (error) {
-    $('profileError').textContent = error.message;
-  } finally {
-    button.disabled = false;
-    button.textContent = 'Сохранить изменения';
+    $('authError').textContent = error.message;
   }
 });
 
-/* SEARCH */
-
-$('userSearch').addEventListener('input', () => {
-  clearTimeout(searchTimer);
-  const query = $('userSearch').value.trim();
-
-  if (!query) {
-    $('searchResults').innerHTML = '';
-    return;
-  }
-
-  searchTimer = setTimeout(() => searchUsers(query), 350);
-});
-
-async function searchUsers(query) {
-  const results = $('searchResults');
-  results.innerHTML = '<div class="empty-list">Ищем пользователей...</div>';
-
-  try {
-    const data = await api('/api/users?search=' + encodeURIComponent(query));
-
-    if (!data.users?.length) {
-      results.innerHTML = '<div class="empty-list">Пользователи не найдены</div>';
-      return;
-    }
-
-    results.innerHTML = `
-      <div class="section-label">РЕЗУЛЬТАТЫ ПОИСКА</div>
-      ${data.users.map(user => `
-        <div class="user-result" style="cursor:pointer" data-user-id="${escapeHTML(user.id)}">
-          <div class="avatar">${escapeHTML(initial(user.display_name || user.username))}</div>
-          <div class="user-info">
-            <strong>${escapeHTML(user.display_name || user.username)}</strong>
-            <small>@${escapeHTML(user.username)}</small>
-          </div>
-          <button class="profile-open" data-profile-id="${escapeHTML(user.id)}">Профиль</button>
-        </div>
-      `).join('')}
-    `;
-
-    results.querySelectorAll('[data-user-id]').forEach(element => {
-      element.addEventListener('click', event => {
-        if (event.target.closest('[data-profile-id]')) return;
-        createChat(element.dataset.userId);
-      });
-    });
-
-    results.querySelectorAll('[data-profile-id]').forEach(button => {
-      button.addEventListener('click', event => {
-        event.stopPropagation();
-        openUserProfile(button.dataset.profileId);
-      });
-    });
-
-  } catch (error) {
-    results.innerHTML = `<div class="empty-list">${escapeHTML(error.message)}</div>`;
-  }
+function startPolling() {
+  clearInterval(chatTimer);
+  chatTimer = setInterval(() => {
+    if (me) loadChats();
+  }, 10000);
 }
 
-/* CREATE CHAT */
-
-async function createChat(userId) {
-  try {
-    const result = await api('/api/chats', {userId});
-    $('userSearch').value = '';
-    $('searchResults').innerHTML = '';
-    await loadChats();
-    if (result.chat?.id) await openChat(result.chat.id);
-  } catch (error) {
-    alert(error.message);
-  }
+function stopMessagePolling() {
+  clearInterval(messageTimer);
+  messageTimer = null;
 }
 
-/* CHATS */
+function showPage(html) {
+  stopMessagePolling();
+  pageMode = 'page';
+  $('welcome').classList.add('hidden');
+  $('chatView').classList.add('hidden');
+  $('page').classList.remove('hidden');
+  $('page').innerHTML = html;
+  $('app').classList.add('chat-open');
+}
+
+function showWelcome() {
+  pageMode = 'chat';
+  currentChat = null;
+  stopMessagePolling();
+  $('page').classList.add('hidden');
+  $('chatView').classList.add('hidden');
+  $('welcome').classList.remove('hidden');
+  $('app').classList.remove('chat-open');
+}
 
 async function loadChats() {
   try {
-    const data = await api('/api/chats');
-    const chats = data.chats || [];
-    const list = $('chatList');
-
-    if (!chats.length) {
-      list.innerHTML = '<div class="empty-list">У тебя пока нет чатов.<br>Найди пользователя выше!</div>';
-      return;
-    }
-
-    list.innerHTML = chats.map(chat => `
-      <button class="chat-item ${String(chat.id) === String(currentChatId) ? 'active' : ''}"
-        data-chat-id="${escapeHTML(chat.id)}"
-        data-user-id="${escapeHTML(chat.user_id)}">
-        <div class="avatar">${escapeHTML(initial(chat.display_name || chat.username))}</div>
-        <div class="user-info">
-          <strong>${escapeHTML(chat.display_name || chat.username)}</strong>
-          <small>${escapeHTML(chat.last_message || '@' + chat.username)}</small>
-        </div>
-      </button>
-    `).join('');
-
-    list.querySelectorAll('[data-chat-id]').forEach(button => {
-      button.addEventListener('click', () => openChat(button.dataset.chatId));
-    });
-
+    const data = await api('/chats');
+    chats = data.chats || [];
+    renderChats();
   } catch (error) {
-    $('chatList').innerHTML = `<div class="empty-list">${escapeHTML(error.message)}</div>`;
+    console.error(error);
   }
 }
 
-/* OPEN CHAT */
-
-async function openChat(chatId) {
-  currentChatId = chatId;
-  clearInterval(messageTimer);
-
-  $('chatPlaceholder').classList.add('hidden');
-  $('activeChat').classList.remove('hidden');
-  $('chatError').textContent = '';
-  $('messages').innerHTML = '<div class="empty-list">Загружаем переписку...</div>';
-
-  const selected = document.querySelector(
-    `[data-chat-id="${CSS.escape(String(chatId))}"]`
+function renderChats() {
+  const query = $('chatSearch').value.trim().toLowerCase();
+  const filtered = chats.filter(chat =>
+    (chat.display_name || chat.username).toLowerCase().includes(query) ||
+    chat.username.toLowerCase().includes(query)
   );
 
-  if (selected) {
-    currentChatUserId = selected.dataset.userId;
-    currentChatUsername = selected.querySelector('strong')?.textContent || 'Пользователь';
+  if (!filtered.length) {
+    $('chatList').innerHTML = '<div class="empty">Чатов пока нет.<br>Начни новое общение!</div>';
+    return;
   }
 
-  $('chatUsername').textContent = currentChatUsername;
-  $('chatAvatar').textContent = initial(currentChatUsername);
+  $('chatList').innerHTML = filtered.map(chat => `
+    <button class="chat-item ${currentChat && String(currentChat.id) === String(chat.id) ? 'active' : ''}"
+      data-chat-id="${escapeHTML(chat.id)}">
+      <div class="avatar">${escapeHTML((chat.display_name || chat.username)[0].toUpperCase())}</div>
+      <div class="chat-preview">
+        <strong>${escapeHTML(chat.display_name || chat.username)}${verifiedMark(chat)}</strong>
+        <p>${escapeHTML(chat.last_message || '@' + chat.username)}</p>
+      </div>
+    </button>
+  `).join('');
+}
+
+$('chatList').addEventListener('click', event => {
+  const item = event.target.closest('[data-chat-id]');
+  if (!item) return;
+  const chat = chats.find(c => String(c.id) === item.dataset.chatId);
+  if (chat) openChat(chat);
+});
+
+$('chatSearch').addEventListener('input', renderChats);
+$('refreshChats').addEventListener('click', loadChats);
+
+async function openChat(chat) {
+  currentChat = chat;
+  pageMode = 'chat';
+  $('page').classList.add('hidden');
+  $('welcome').classList.add('hidden');
+  $('chatView').classList.remove('hidden');
+  $('app').classList.add('chat-open');
+  $('chatName').innerHTML = escapeHTML(chat.display_name || chat.username) + verifiedMark(chat);
+  $('chatUsername').textContent = '@' + chat.username;
+  $('chatAvatar').textContent = (chat.display_name || chat.username)[0].toUpperCase();
+  renderChats();
 
   await loadMessages();
-  messageTimer = setInterval(loadMessages, 3500);
-  await loadChats();
+  stopMessagePolling();
+  messageTimer = setInterval(loadMessages, 3000);
 }
 
-/* MESSAGES */
-
-let currentChatUsername = '';
-
 async function loadMessages() {
-  if (!currentChatId || loadingMessages) return;
-  loadingMessages = true;
+  if (!currentChat) return;
 
   try {
-    const data = await api('/api/chats/' + encodeURIComponent(currentChatId) + '/messages');
-    const messages = data.messages || [];
-    const box = $('messages');
-    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 100;
+    const chatId = currentChat.id;
+    const data = await api(`/chats/${chatId}/messages`);
 
-    box.innerHTML = messages.map(item => {
-      const mine = String(item.sender_id) === String(currentUser.id);
-      const date = item.created_at
-        ? new Date(item.created_at).toLocaleTimeString('ru-RU', {hour:'2-digit',minute:'2-digit'})
-        : '';
+    if (!currentChat || String(currentChat.id) !== String(chatId)) return;
 
-      return `
-        <div class="bubble ${mine ? 'mine' : ''}">
-          ${escapeHTML(item.content)}
-          <small>${escapeHTML(date)}</small>
-        </div>
-      `;
-    }).join('');
+    currentMessages = data.messages || [];
+    renderMessages();
 
-    if (!messages.length) {
-      box.innerHTML = '<div class="empty-list">Пока нет сообщений.<br>Напиши первым!</div>';
-    } else if (nearBottom) {
-      box.scrollTop = box.scrollHeight;
-    }
-
-    $('chatError').textContent = '';
+    await api(`/chats/${chatId}/read`, {method:'POST'});
   } catch (error) {
-    $('chatError').textContent = error.message;
-  } finally {
-    loadingMessages = false;
+    console.error(error);
   }
 }
 
-/* SEND */
+function renderMessages() {
+  const box = $('messages');
+  const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 100;
 
-$('sendForm').addEventListener('submit', async event => {
+  box.innerHTML = currentMessages.map(message => {
+    const mine = String(message.sender_id) === String(me.id);
+    let status = '';
+
+    if (mine) {
+      if (message.read_at) {
+        status = '<span class="ticks read">✓✓</span>';
+      } else if (message.delivered_at) {
+        status = '<span class="ticks">✓✓</span>';
+      } else {
+        status = '<span class="ticks">✓</span>';
+      }
+    }
+
+    const time = new Date(message.created_at).toLocaleTimeString('ru-RU', {
+      hour:'2-digit', minute:'2-digit'
+    });
+
+    return `
+      <div class="message ${mine ? 'mine' : ''}">
+        <div class="message-text">${escapeHTML(message.content)}</div>
+        <div class="message-meta">
+          <span>${time}</span>${status}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  if (wasNearBottom || currentMessages.length < 2) {
+    box.scrollTop = box.scrollHeight;
+  }
+}
+
+$('messageForm').addEventListener('submit', async event => {
   event.preventDefault();
+  if (!currentChat) return;
+
   const input = $('messageInput');
   const content = input.value.trim();
+  if (!content) return;
 
-  if (!content || !currentChatId) return;
-
-  const button = $('sendForm').querySelector('button');
-  button.disabled = true;
-
+  input.value = '';
   try {
-    await api('/api/chats/' + encodeURIComponent(currentChatId) + '/messages', {content});
-    input.value = '';
+    await api(`/chats/${currentChat.id}/messages`, {
+      method:'POST',
+      body:JSON.stringify({content})
+    });
     await loadMessages();
     await loadChats();
   } catch (error) {
-    $('chatError').textContent = error.message;
-  } finally {
-    button.disabled = false;
-    input.focus();
+    toast(error.message);
+    input.value = content;
   }
 });
 
-/* LOGOUT */
+$('backBtn').addEventListener('click', showWelcome);
 
-$('logout').onclick = async () => {
+$('openChatProfile').addEventListener('click', () => {
+  if (currentChat) openProfile(currentChat.user_id);
+});
+
+$('myProfileBtn').addEventListener('click', () => openProfile(me.id));
+
+async function openProfile(id) {
   try {
-    await api('/api/logout', {});
-    clearInterval(messageTimer);
-    clearInterval(chatRefreshTimer);
-    currentUser = null;
-    currentChatId = null;
-    currentChatUserId = null;
-    dashboard.classList.add('hidden');
-    authScreen.classList.remove('hidden');
-    $('login').reset();
-    $('register').reset();
-    $('registerForm').classList.add('hidden');
-    $('loginForm').classList.remove('hidden');
-    showMessage('Ты вышел из аккаунта.', true);
+    const data = await api('/users/' + id);
+    const user = data.user;
+    const own = String(user.id) === String(me.id);
+
+    showPage(`
+      <h1 class="page-title">Профиль</h1>
+      <p class="page-sub">Информация об аккаунте NOVAGRAM</p>
+      <div class="card">
+        <div class="profile-top">
+          <div class="avatar big">${escapeHTML((user.display_name || user.username)[0].toUpperCase())}</div>
+          <div>
+            <h2>${escapeHTML(user.display_name || user.username)}${verifiedMark(user)}</h2>
+            <div class="muted">@${escapeHTML(user.username)}</div>
+            <div style="margin-top:7px">${roleBadge(user.role)}</div>
+          </div>
+        </div>
+        <div class="profile-bio">${escapeHTML(user.bio || 'Описание не добавлено')}</div>
+        <p class="small muted">В NOVAGRAM с ${new Date(user.created_at).toLocaleDateString('ru-RU')}</p>
+        ${own ? `
+          <hr style="border-color:var(--line);margin:20px 0">
+          <h3>Редактировать профиль</h3>
+          <form id="editProfileForm">
+            <div class="field">
+              <label>ИМЯ</label>
+              <input id="editDisplayName" maxlength="40" required value="${escapeHTML(user.display_name || '')}">
+            </div>
+            <div class="field">
+              <label>О СЕБЕ</label>
+              <textarea id="editBio" maxlength="160">${escapeHTML(user.bio || '')}</textarea>
+            </div>
+            <button class="btn">Сохранить изменения</button>
+          </form>
+        ` : ''}
+      </div>
+      <button class="btn secondary" id="pageBack">Назад</button>
+    `);
+
+    $('pageBack').onclick = () => currentChat ? openChat(currentChat) : showWelcome();
+
+    if (own) {
+      $('editProfileForm').onsubmit = async event => {
+        event.preventDefault();
+        try {
+          const result = await api('/profile', {
+            method:'PUT',
+            body:JSON.stringify({
+              displayName:$('editDisplayName').value,
+              bio:$('editBio').value
+            })
+          });
+          me = result.user;
+          $('myName').textContent = me.display_name;
+          $('myAvatar').textContent = me.display_name[0].toUpperCase();
+          toast('Профиль обновлён!');
+          openProfile(me.id);
+        } catch (error) {
+          toast(error.message);
+        }
+      };
+    }
   } catch (error) {
-    alert(error.message);
-  }
-};
-
-/* RESTORE SESSION */
-
-async function checkSession() {
-  try {
-    const result = await api('/api/me');
-    showDashboard(result.user);
-  } catch {
-    authScreen.classList.remove('hidden');
-    dashboard.classList.add('hidden');
+    toast(error.message);
   }
 }
 
-checkSession();
+async function newChat() {
+  showPage(`
+    <h1 class="page-title">Новый чат</h1>
+    <p class="page-sub">Найди пользователя по имени или логину</p>
+    <input class="search" id="userSearch" placeholder="Поиск пользователей...">
+    <div id="userResults" class="card" style="margin-top:15px">
+      <div class="empty">Начни вводить имя пользователя</div>
+    </div>
+    <button class="btn secondary" id="pageBack">Назад</button>
+  `);
+
+  $('pageBack').onclick = showWelcome;
+
+  let searchTimer;
+  $('userSearch').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(searchUsers, 250);
+  });
+}
+
+async function searchUsers() {
+  const query = $('userSearch').value.trim();
+  if (!query) {
+    $('userResults').innerHTML = '<div class="empty">Начни вводить имя пользователя</div>';
+    return;
+  }
+
+  try {
+    const data = await api('/users?search=' + encodeURIComponent(query));
+    if (!data.users.length) {
+      $('userResults').innerHTML = '<div class="empty">Никого не найдено</div>';
+      return;
+    }
+
+    $('userResults').innerHTML = data.users.map(user => `
+      <div class="user-row">
+        <div class="avatar">${escapeHTML((user.display_name || user.username)[0].toUpperCase())}</div>
+        <div class="user-row-info">
+          <strong>${escapeHTML(user.display_name || user.username)}${verifiedMark(user)}</strong>
+          <small>@${escapeHTML(user.username)}</small>
+        </div>
+        <div class="row-actions">
+          <button class="btn secondary" data-profile="${escapeHTML(user.id)}">Профиль</button>
+          <button class="btn" data-start-chat="${escapeHTML(user.id)}">Написать</button>
+        </div>
+      </div>
+    `).join('');
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+$('main').addEventListener('click', async event => {
+  const profileButton = event.target.closest('[data-profile]');
+  const chatButton = event.target.closest('[data-start-chat]');
+
+  if (profileButton) {
+    openProfile(profileButton.dataset.profile);
+  }
+
+  if (chatButton) {
+    try {
+      const result = await api('/chats', {
+        method:'POST',
+        body:JSON.stringify({userId:chatButton.dataset.startChat})
+      });
+      await loadChats();
+      const chat = chats.find(c => String(c.id) === String(result.chat.id));
+      if (chat) openChat(chat);
+    } catch (error) {
+      toast(error.message);
+    }
+  }
+});
+
+$('newChatBtn').onclick = newChat;
+$('welcomeNewChat').onclick = newChat;
+
+$('teamBtn').onclick = loadTeam;
+$('adminBtn').onclick = loadAdmin;
+$('helperBtn').onclick = loadHelper;
+
+async function loadTeam() {
+  try {
+    const data = await api('/team');
+
+    showPage(`
+      <h1 class="page-title">Команда NOVAGRAM</h1>
+      <p class="page-sub">Люди, которые помогают развивать проект</p>
+      <div class="card" id="teamList">
+        ${data.team.length ? data.team.map(user => `
+          <div class="user-row">
+            <div class="avatar">${escapeHTML((user.display_name || user.username)[0].toUpperCase())}</div>
+            <div class="user-row-info">
+              <strong>${escapeHTML(user.display_name || user.username)}${verifiedMark(user)}</strong>
+              <small>@${escapeHTML(user.username)}</small>
+            </div>
+            ${roleBadge(user.role)}
+          </div>
+        `).join('') : '<div class="empty">Команда пока не сформирована</div>'}
+      </div>
+      <button class="btn secondary" id="pageBack">Назад</button>
+    `);
+    $('pageBack').onclick = showWelcome;
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function loadAdmin() {
+  if (!canManage()) return toast('Нет доступа');
+
+  try {
+    const usersData = await api('/users?search=');
+    const teamData = await api('/team');
+    const users = usersData.users;
+    const team = teamData.team;
+
+    showPage(`
+      <h1 class="page-title">NOVAGRAM ADMIN</h1>
+      <p class="page-sub">Панель управления проектом</p>
+
+      <div class="stats">
+        <div class="card stat"><span>Найдено пользователей</span><strong>${users.length}</strong></div>
+        <div class="card stat"><span>Участников команды</span><strong>${team.length}</strong></div>
+        <div class="card stat"><span>Твоя роль</span><strong style="font-size:17px">${escapeHTML(roleName(me.role))}</strong></div>
+      </div>
+
+      <div class="notice">Права управления проверяются сервером. Владелец управляет всеми ролями и верификацией.</div>
+
+      <div class="card">
+        <h3>Поиск пользователей</h3>
+        <input class="search" id="adminSearch" placeholder="Введи логин или имя">
+        <div id="adminUsers" style="margin-top:12px">
+          ${renderAdminUsers(users)}
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Команда NOVAGRAM</h3>
+        <div>${team.map(user => `
+          <div class="user-row">
+            <div class="avatar">${escapeHTML((user.display_name || user.username)[0].toUpperCase())}</div>
+            <div class="user-row-info">
+              <strong>${escapeHTML(user.display_name || user.username)}</strong>
+              <small>@${escapeHTML(user.username)}</small>
+            </div>
+            ${roleBadge(user.role)}
+          </div>
+        `).join('')}</div>
+      </div>
+
+      ${me.role === 'owner' ? `
+        <div class="card">
+          <h3>Журнал действий</h3>
+          <button class="btn secondary" id="loadLogs">Загрузить журнал</button>
+          <div id="adminLogs" class="small muted" style="margin-top:12px"></div>
+        </div>
+      ` : ''}
+
+      <button class="btn secondary" id="pageBack">Назад</button>
+    `);
+
+    $('pageBack').onclick = showWelcome;
+
+    $('adminSearch').addEventListener('input', async () => {
+      const q = $('adminSearch').value.trim();
+      try {
+        const result = await api('/users?search=' + encodeURIComponent(q));
+        $('adminUsers').innerHTML = renderAdminUsers(result.users);
+      } catch (error) {
+        toast(error.message);
+      }
+    });
+
+    if (me.role === 'owner') {
+      $('loadLogs').onclick = loadLogs;
+    }
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+function renderAdminUsers(users) {
+  if (!users.length) return '<div class="empty">Пользователи не найдены</div>';
+
+  return users.map(user => {
+    const roleOptions = me.role === 'owner'
+      ? ['user','helper','admin']
+      : ['helper'];
+
+    return `
+      <div class="user-row">
+        <div class="avatar">${escapeHTML((user.display_name || user.username)[0].toUpperCase())}</div>
+        <div class="user-row-info">
+          <strong>${escapeHTML(user.display_name || user.username)}${verifiedMark(user)}</strong>
+          <small>@${escapeHTML(user.username)} · ${escapeHTML(roleName(user.role))}</small>
+        </div>
+        <div class="row-actions">
+          <button class="btn secondary" data-user-profile="${escapeHTML(user.id)}">Профиль</button>
+          <select data-role-select="${escapeHTML(user.id)}"
+            style="max-width:110px;background:#0b1120;color:white;border:1px solid var(--line);border-radius:8px;padding:6px">
+            ${roleOptions.map(role => `<option value="${role}" ${user.role === role ? 'selected' : ''}>${escapeHTML(roleName(role))}</option>`).join('')}
+          </select>
+          <button class="btn secondary" data-save-role="${escapeHTML(user.id)}">Роль</button>
+          ${me.role === 'owner' ? `
+            <button class="btn ${user.is_verified ? 'danger' : 'success'}"
+              data-verify="${escapeHTML(user.id)}" data-verified="${user.is_verified}">
+              ${user.is_verified ? 'Снять ✓' : 'Выдать ✓'}
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+$('main').addEventListener('click', async event => {
+  const roleButton = event.target.closest('[data-save-role]');
+  const verifyButton = event.target.closest('[data-verify]');
+  const profileButton = event.target.closest('[data-user-profile]');
+
+  if (profileButton) {
+    openProfile(profileButton.dataset.userProfile);
+    return;
+  }
+
+  if (roleButton) {
+    const id = roleButton.dataset.saveRole;
+    const select = document.querySelector(`[data-role-select="${id}"]`);
+    if (!select) return;
+
+    try {
+      await api(`/staff/${id}/role`, {
+        method:'PUT',
+        body:JSON.stringify({role:select.value})
+      });
+      toast('Роль обновлена');
+      loadAdmin();
+    } catch (error) {
+      toast(error.message);
+    }
+  }
+
+  if (verifyButton) {
+    const id = verifyButton.dataset.verify;
+    const verified = verifyButton.dataset.verified !== 'true';
+
+    try {
+      await api(`/staff/${id}/verification`, {
+        method:'PUT',
+        body:JSON.stringify({verified})
+      });
+      toast(verified ? 'Галочка выдана' : 'Галочка снята');
+      loadAdmin();
+    } catch (error) {
+      toast(error.message);
+    }
+  }
+});
+
+async function loadLogs() {
+  try {
+    const data = await api('/staff/logs');
+    $('adminLogs').innerHTML = data.logs.length
+      ? data.logs.map(log => `
+          <div style="padding:10px 0;border-bottom:1px solid var(--line)">
+            <strong>${escapeHTML(log.action)}</strong><br>
+            <span class="muted">
+              ${escapeHTML(log.actor_username || 'Система')}
+              → ${escapeHTML(log.target_username || '—')}
+              · ${new Date(log.created_at).toLocaleString('ru-RU')}
+            </span>
+          </div>
+        `).join('')
+      : 'Записей пока нет';
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function loadHelper() {
+  if (!me || !['owner','admin','helper'].includes(me.role)) {
+    return toast('Нет доступа');
+  }
+
+  showPage(`
+    <h1 class="page-title">Панель команды</h1>
+    <p class="page-sub">Рабочее пространство NOVAGRAM</p>
+    <div class="card">
+      <h3>Привет, ${escapeHTML(me.display_name || me.username)}!</h3>
+      <p class="muted small">Твоя роль: ${escapeHTML(roleName(me.role))}</p>
+      <div class="notice">
+        Здесь будут обращения пользователей, жалобы и задачи команды.
+        Пока эти функции находятся в разработке.
+      </div>
+    </div>
+    <button class="btn secondary" id="teamFromHelper">Посмотреть команду</button>
+    <button class="btn secondary" id="pageBack">Назад</button>
+  `);
+
+  $('pageBack').onclick = showWelcome;
+  $('teamFromHelper').onclick = loadTeam;
+}
+
+$('logoutBtn').addEventListener('click', async () => {
+  try {
+    await api('/logout', {method:'POST'});
+  } catch {}
+  me = null;
+  chats = [];
+  currentChat = null;
+  stopMessagePolling();
+  clearInterval(chatTimer);
+  showAuth();
+});
+
+init();
 </script>
 </body>
 </html>
