@@ -136,7 +136,21 @@ await pool.query(`
   CREATE INDEX IF NOT EXISTS messages_conversation_idx
   ON messages(conversation_id, created_at)
 `);
+// TEAM CHAT DATABASE
 
+await pool.query(`
+  CREATE TABLE IF NOT EXISTS team_messages (
+    id BIGSERIAL PRIMARY KEY,
+    sender_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    content VARCHAR(2000) NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+  )
+`);
+
+await pool.query(`
+  CREATE INDEX IF NOT EXISTS team_messages_created_idx
+  ON team_messages(created_at DESC, id DESC)
+`);
 // ADMIN LOGS
 
 await pool.query(`
@@ -226,7 +240,19 @@ async function requireAuth(req, res, next) {
     if (!req.session.user) {
       return res.status(401).json({ error: 'Не авторизован' });
     }
+// TEAM CHAT ACCESS
 
+async function requireTeam(req, res, next) {
+  await requireAuth(req, res, () => {
+    if (!['owner', 'admin', 'helper'].includes(req.session.user.role)) {
+      return res.status(403).json({
+        error: 'Доступ только участникам команды'
+      });
+    }
+
+    next();
+  });
+}
     const result = await pool.query(
       `SELECT id, username, display_name, bio, role, is_verified,
               ban_reason, banned_until
@@ -527,7 +553,74 @@ app.get('/api/team', requireAuth, async (req, res) => {
     res.status(500).json({ error: 'Не удалось загрузить команду' });
   }
 });
+// TEAM CHAT — LOAD MESSAGES
 
+app.get('/api/team/chat/messages', requireTeam, async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT *
+      FROM (
+        SELECT
+          m.id,
+          m.content,
+          m.created_at,
+          m.sender_id,
+          u.username AS sender_username,
+          u.display_name AS sender_display_name,
+          u.role AS sender_role,
+          u.is_verified AS sender_is_verified
+        FROM team_messages m
+        JOIN users u ON u.id = m.sender_id
+        ORDER BY m.created_at DESC, m.id DESC
+        LIMIT 100
+      ) recent
+      ORDER BY created_at ASC, id ASC
+    `);
+
+    res.json({ messages: result.rows });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: 'Не удалось загрузить чат команды'
+    });
+  }
+});
+
+// TEAM CHAT — SEND MESSAGE
+
+app.post('/api/team/chat/messages', requireTeam, async (req, res) => {
+  try {
+    const content = String(req.body.content || '').trim();
+
+    if (!content || content.length > 2000) {
+      return res.status(400).json({
+        error: 'Сообщение должно содержать от 1 до 2000 символов'
+      });
+    }
+
+    const result = await pool.query(
+      `INSERT INTO team_messages (sender_id, content)
+       VALUES ($1, $2)
+       RETURNING id, content, created_at, sender_id`,
+      [req.session.user.id, content]
+    );
+
+    res.status(201).json({
+      message: {
+        ...result.rows[0],
+        sender_username: req.session.user.username,
+        sender_display_name: req.session.user.display_name,
+        sender_role: req.session.user.role,
+        sender_is_verified: req.session.user.is_verified
+      }
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: 'Не удалось отправить сообщение'
+    });
+  }
+});
 // CHANGE ROLE
 
 app.put('/api/staff/:id/role', requireAuth, async (req, res) => {
