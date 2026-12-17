@@ -843,7 +843,48 @@ app.post('/api/staff/:id/unban', requireStaff, async (req, res) => {
     res.status(500).json({ error: 'Ошибка снятия блокировки' });
   }
 });
+// UNBAN USER — COMPATIBILITY ROUTE
 
+app.delete('/api/staff/:id/ban', requireStaff, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return res.status(400).json({
+        error: 'Некорректный ID'
+      });
+    }
+
+    const result = await pool.query(
+      `UPDATE users
+       SET ban_reason = NULL,
+           banned_until = NULL,
+           banned_by = NULL
+       WHERE id = $1
+       RETURNING id`,
+      [id]
+    );
+
+    if (!result.rows[0]) {
+      return res.status(404).json({
+        error: 'Пользователь не найден'
+      });
+    }
+
+    await writeAdminLog(
+      req.session.user.id,
+      id,
+      'unban'
+    );
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: 'Ошибка снятия блокировки'
+    });
+  }
+});
 // BANNED USERS
 
 app.get('/api/staff/banned', requireStaff, async (req, res) => {
@@ -865,7 +906,42 @@ app.get('/api/staff/banned', requireStaff, async (req, res) => {
     res.status(500).json({ error: 'Ошибка загрузки заблокированных' });
   }
 });
+// BANNED USERS — COMPATIBILITY ROUTE
 
+app.get('/api/staff/bans', requireStaff, async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        u.id,
+        u.username,
+        u.display_name,
+        u.role,
+        u.ban_reason,
+        u.banned_until,
+        u.banned_by,
+        b.username AS banned_by_username,
+        (u.banned_until IS NULL) AS is_permanent
+      FROM users u
+      LEFT JOIN users b ON b.id = u.banned_by
+      WHERE u.ban_reason IS NOT NULL
+        AND (
+          u.banned_until IS NULL
+          OR u.banned_until > NOW()
+        )
+      ORDER BY u.banned_until ASC NULLS FIRST
+    `);
+
+    res.json({
+      bans: result.rows,
+      users: result.rows
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: 'Ошибка загрузки заблокированных'
+    });
+  }
+});
 // BAN STATUS
 
 app.get('/api/ban-status', requireAuth, async (req, res) => {
